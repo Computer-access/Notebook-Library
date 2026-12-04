@@ -1,0 +1,69 @@
+# Changelog
+
+## 2.1.0
+
+### New
+* **RTF notes.** `.rtf` files in a notebook folder are listed and opened as notes, just like
+  `.txt` files. Search, rename, move, Trash and backups handle them too. The editor works with
+  plain text, so saving an RTF note writes simple RTF (text, paragraphs, tabs; Kannada and Hindi
+  as Unicode, font Nirmala UI). Before an RTF file made by another program (WordPad, Word) is
+  rewritten, the program asks once, and auto-save never rewrites such a file on its own.
+* **Settings, Notes, "Save new notes as":** Text file (.txt, the default) or RTF file (.rtf).
+  Existing notes keep their kind.
+* **Control+O** copies an RTF file from anywhere into the selected notebook as an RTF note.
+* **New Find window.** *Find what* is always an editable box. *Search mode* is a list: Normal
+  text or Regular expression. In *Find what*, the Applications key, Shift+F10 or a right click
+  opens a menu with the edit commands and *Insert regular expression* (building blocks such as
+  any digit or start of line, and ready-made searches such as number, date, email, Kannada word).
+  The pattern goes in at the cursor next to your own words, and the mode switches to Regular
+  expression by itself; text already typed is protected (`page 1.5 ` + Number gives
+  `page 1\.5 \d+`). The *Insert pattern* button opens the same menu. *List all matches* and
+  *Count matches* left the window (Control+Shift+L in the note still lists all matches).
+* **Menu for notes and notebooks in the tree** (Applications key, Shift+F10 or right click):
+  open the note with Notepad, WordPad (if Windows has it), the default program or a program you
+  choose; show it in its folder; copy its path; rename, move, export, delete. Notebooks have
+  new note, open folder, copy path, rename, export, delete. Coming back to the window refreshes
+  the details of the selected note.
+* **Search history.** The search box of the main-window search (Control+F) remembers the last
+  25 searches: Up and Down arrow or Alt+Down. A button clears the history.
+* The installer is made with NSIS instead of Inno Setup. It shows the license and installs
+  `LICENSE.txt` next to the program.
+* Released under the GNU General Public License version 3 (GPL-3.0).
+
+### Fixed
+* `build.bat` failed after the project folder was moved (the `.venv` launchers point to the old
+  folder) and had Unix line ends. It now calls `python -m ...`, repairs a broken `.venv`, says
+  clearly when a running copy locks `dist`, and waits for a key so errors can be read.
+* The Import window did not show `.nbl` backups.
+* Whole-word search backwards (Shift+F3) could stop inside a longer word.
+* A text file with a few damaged bytes was read as ANSI; UTF-16 files did not open.
+* The auto-save timer kept running after a loading note was closed.
+* Wrong values in `settings.json` (font size, auto-save minutes ...) are put back in range.
+
+## 2.0.0
+
+* **The rich editor is back for every note**, large ones too. The plain edit box tried in 1.1.1
+  has no paragraph keys (Control+Shift+Down / Up did not select a paragraph), so it was dropped.
+  Large notes are read in a background thread, the text box stays hidden while it is filled in
+  pieces, and everything slow is prepared in the background. Escape, F10 and Alt+F4 work while
+  loading.
+* **No buttons inside the note.** Save, Save and done and Close are in a popup *note menu*:
+  press **F10**, the **Applications key** or **Shift+F10**. It also holds Edit, Search,
+  Bookmarks, Go to and View commands, each with its shortcut.
+* **Searches without regular expressions**: ready-made searches for numbers, dates, emails,
+  lines, Kannada and Hindi words, repeated words, and lines or words by what you type. They are
+  listed in `notebooklibrary/patterns.py`, one line each.
+
+## 1.1
+
+* **New name: Notebook Library** (ನೋಟ್‌ಬುಕ್ ಲೈಬ್ರರಿ). Notes and settings from the older
+  *NoteDiary* or *NoteKosha* folders are found automatically. Backups are `.nbl` files; `.nkb`
+  and `.ndn` backups can still be imported.
+* **Original sounds**, made from scratch by `tools/make_sounds.py`, with a volume setting.
+* **Large text files** load in the background with spoken progress.
+* **Search tools in the editor**: match case, whole word (correct for Kannada and Hindi),
+  regular expression, "match 3 of 17", list all, replace, bookmarks, reading mode, previous and
+  next note, "where am I" with percent.
+* Editor keys: Control+H replace, Control+Shift+L list all matches, F3 / Shift+F3 next /
+  previous match, Control+B bookmark, F2 / Shift+F2 next / previous bookmark, Control+Shift+B
+  list bookmarks, Control+R reading mode, Control+Page Down / Page Up next / previous note.

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# PyInstaller output (NotebookLibrary.spec is kept)
+build/
+dist/
+
+# NSIS output
+installer/output/
+
+# editors and Windows
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# private working notes
+Instruction.txt

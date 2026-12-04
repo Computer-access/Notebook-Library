@@ -1,0 +1,12 @@
+# Text files are stored with LF in the repository.
+* text=auto
+
+# Windows scripts must keep CRLF line ends, or cmd.exe misreads them
+# (labels and "goto" fail). This was the cause of a broken build once.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.nsi text eol=crlf
+
+*.wav binary
+*.exe binary
+*.ico binary

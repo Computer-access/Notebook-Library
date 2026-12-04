@@ -1,0 +1,4 @@
+wxPython>=4.2.1
+accessible-output2>=0.17
+pywin32
+pyinstaller>=6.0
