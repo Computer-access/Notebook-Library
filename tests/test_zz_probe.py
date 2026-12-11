@@ -10,6 +10,10 @@ try:
 except ImportError:
     wx = None
 
+EM_SETLANGOPTIONS = 0x0400 + 120
+EM_GETLANGOPTIONS = 0x0400 + 121
+EM_SETTYPOGRAPHYOPTIONS = 0x0400 + 202
+
 
 def _say(msg):
     sys.stderr.write("PROBE " + msg + "\n")
@@ -19,16 +23,26 @@ def _say(msg):
 @unittest.skipIf(wx is None or sys.platform != "win32", "Windows only")
 class Probe(unittest.TestCase):
     def test_probe(self):
-        app = wx.App.Get() or wx.App(False)
+        if not wx.App.Get():
+            self.app = wx.App(False)
         frame = wx.Frame(None)
-        kn = "".join("ಕನ್ನಡ ಪಠ್ಯ ಮತ್ತು English words number {0}\n".format(i) for i in range(10000))
-        en = "".join("plain ascii text and English words number {0}\n".format(i) for i in range(10000))
-        _say(f"sizes kn={len(kn)} en={len(en)}")
+        line = "ಕನ್ನಡ ಪಠ್ಯ ಮತ್ತು English words number {0}\n"
+        small = "".join(line.format(i) for i in range(10000))
+        big = "".join(line.format(i) for i in range(60000))
+        send = ctypes.windll.user32.SendMessageW
 
-        def box(style):
+        def box(style, nirmala=False, lang=None):
             t = wx.TextCtrl(frame, style=style)
             t.SetMaxLength(0)
             t.Hide()
+            if nirmala:
+                f = t.GetFont()
+                f.SetFaceName("Nirmala UI")
+                f.SetPointSize(12)
+                t.SetFont(f)
+            if lang is not None:
+                _say(f"  lang options were {send(t.GetHandle(), EM_GETLANGOPTIONS, 0, 0):#x}")
+                send(t.GetHandle(), EM_SETLANGOPTIONS, 0, lang)
             return t
 
         def run(name, fn):
@@ -41,43 +55,16 @@ class Probe(unittest.TestCase):
 
         R = wx.TE_MULTILINE | wx.TE_RICH2
         P = wx.TE_MULTILINE
-        for label, text in (("kn", kn), ("en", en)):
-            run(f"{label} rich2 ChangeValue", lambda: box(R).ChangeValue(text))
-            run(f"{label} plain ChangeValue", lambda: box(P).ChangeValue(text))
-
-            def appended(style, freeze, size=100000):
-                t = box(style)
-                if freeze:
-                    t.Freeze()
-                for i in range(0, len(text), size):
-                    t.AppendText(text[i:i + size])
-                if freeze:
-                    t.Thaw()
-            run(f"{label} rich2 AppendText 100k", lambda: appended(R, False))
-            run(f"{label} rich2 AppendText 100k frozen", lambda: appended(R, True))
-
-            def write_at_end(style):
-                t = box(style)
-                t.Freeze()
-                for i in range(0, len(text), 100000):
-                    t.SetInsertionPointEnd()
-                    t.WriteText(text[i:i + 100000])
-                t.Thaw()
-            run(f"{label} rich2 WriteText 100k frozen", lambda: write_at_end(R))
-
-            def settext(style):
-                t = box(style)
-                ctypes.windll.user32.SetWindowTextW(t.GetHandle(), text.replace("\n", "\r\n"))
-            run(f"{label} rich2 SetWindowTextW", lambda: settext(R))
-            run(f"{label} plain SetWindowTextW", lambda: settext(P))
-
-            def shown(style):
-                t = wx.TextCtrl(frame, style=style)
-                t.SetMaxLength(0)
-                t.ChangeValue(text)
-                t.SetInsertionPoint(0)
-                t.Show()
-                frame.Layout()
-                wx.Yield()
-            run(f"{label} rich2 ChangeValue shown", lambda: shown(R))
+        run("small rich2", lambda: box(R).ChangeValue(small))
+        run("small rich2 nirmala", lambda: box(R, True).ChangeValue(small))
+        run("small rich2 lang 0", lambda: box(R, False, 0).ChangeValue(small))
+        run("small rich2 nirmala lang 0", lambda: box(R, True, 0).ChangeValue(small))
+        run("small rich2 nirmala lang 0 append 100k",
+            lambda: [b.AppendText(small[i:i + 100000]) for b in [box(R, True, 0)]
+                     for i in range(0, len(small), 100000)])
+        run("small plain", lambda: box(P).ChangeValue(small))
+        run("small plain nirmala", lambda: box(P, True).ChangeValue(small))
+        run("BIG plain", lambda: box(P).ChangeValue(big))
+        run("BIG rich2 nirmala lang 0", lambda: box(R, True, 0).ChangeValue(big))
+        run("BIG rich2", lambda: box(R).ChangeValue(big))
         frame.Destroy()
