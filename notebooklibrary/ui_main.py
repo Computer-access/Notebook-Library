@@ -16,6 +16,18 @@ from .ui_editor import NoteEditor
 HOTKEY_ID = 1
 
 
+def _editor_closed(info):
+    """Called after a note window has closed. The main window may have been rebuilt since
+    the note was opened (for example after the language changed), so ask the app for it."""
+    app = wx.GetApp()
+    frame = getattr(app, "frame", None) if app else None
+    if frame is not None:
+        try:
+            frame.on_editor_closed(info)
+        except RuntimeError:
+            pass
+
+
 def _wordpad_path():
     """WordPad is missing from newer Windows 11 builds, so the menu only offers it if present."""
     base = os.environ.get("ProgramFiles", r"C:\Program Files")
@@ -308,42 +320,60 @@ class MainFrame(wx.Frame):
         self.refresh_tree(("note", nb, created))
         self.open_note(nb, created)
 
-    def open_note(self, nb, title, find_text=None, cursor_end=None):
-        """Open a note. Large notes are loaded by the editor in the background.
-        The editor can ask for the previous or next note (Ctrl+PageUp / Ctrl+PageDown);
-        this loop then opens that one."""
-        st = self.ctx.storage
-        while True:
-            try:
-                size = st.note_size(nb, title)
-            except (StorageError, OSError) as exc:
-                self.ctx.play("error")
-                C.show_error(self, C.error_text(exc))
+    def open_note(self, nb, title, find=None, cursor_end=None):
+        """Open a note in a window of its own. The main window stays usable, and going to
+        another program and back never leaves a window disabled. A note that is open already
+        is brought to the front. Large notes are loaded by the editor in the background.
+
+        `find` is text to find, or find options from the search of all notes."""
+        ctx = self.ctx
+        st = ctx.storage
+        open_ed = ctx.open_editor(nb, title)
+        if open_ed is not None:
+            open_ed.bring_to_front()
+            if find:
+                wx.CallAfter(open_ed.search_for, find)
+            return open_ed
+        try:
+            size = st.note_size(nb, title)
+        except (StorageError, OSError) as exc:
+            ctx.play("error")
+            C.show_error(self, C.error_text(exc))
+            self.refresh_tree()
+            return None
+        large = size > LARGE_NOTE_BYTES
+        text = None
+        if not large:
+            ok, text = self._guard(st.read_note, nb, title)
+            if not ok:
                 self.refresh_tree()
-                return
-            large = size > LARGE_NOTE_BYTES
-            text = None
-            if not large:
-                ok, text = self._guard(st.read_note, nb, title)
-                if not ok:
-                    self.refresh_tree()
-                    return
-            use_end = self.ctx.settings["cursor_at_end"] if cursor_end is None else cursor_end
-            position = None
-            if find_text is None and self.ctx.settings["remember_position"]:
-                position = st.get_position(nb, title)
-            self.ctx.play("open_note")
-            dlg = NoteEditor(self, self.ctx, nb, title, text, find_text, use_end, position,
-                             reading=self.ctx.settings["open_reading_mode"])
-            self._modal(dlg)
-            goto = dlg.goto
-            dlg.Destroy()
-            if goto is None:
-                break
-            nb, title = goto
-            find_text = None
-            cursor_end = None
-        self.refresh_tree(("note", nb, title))
+                return None
+        use_end = ctx.settings["cursor_at_end"] if cursor_end is None else cursor_end
+        position = None
+        if not find and ctx.settings["remember_position"]:
+            position = st.get_position(nb, title)
+        ctx.play("open_note")
+        editor = NoteEditor(ctx, nb, title, text, find, use_end, position,
+                            reading=ctx.settings["open_reading_mode"], on_closed=_editor_closed)
+        ctx.editors[(nb, title)] = editor
+        editor.Show()
+        editor.Raise()
+        return editor
+
+    def on_editor_closed(self, info):
+        """A note window closed (`info` has key, result and goto): open the note it asked
+        for (previous or next note), or come back to the note in the tree."""
+        if self._closing:
+            return
+        if info.result == wx.ID_FORWARD and info.goto:
+            self.open_note(*info.goto)
+            return
+        if not self.IsEnabled():           # a dialog is open somewhere: leave it alone
+            return
+        self.refresh_tree(("note",) + tuple(info.key))
+        if self.IsIconized():
+            self.Iconize(False)
+        self.Raise()
         self.tree.SetFocus()
 
     def on_open_selected(self, event=None):
@@ -494,9 +524,23 @@ class MainFrame(wx.Frame):
                     restore()
                 return
 
+    def _is_open(self, key):
+        """True (and the person is told) if the note, or a note of the notebook, is open in
+        a note window. Renaming, moving or deleting it now would make that window save to a
+        file that is gone."""
+        if key[0] == "note":
+            ed = self.ctx.open_editor(key[1], key[2])
+            busy = ed is not None
+        else:
+            busy = self.ctx.notebook_has_open_notes(key[1])
+        if busy:
+            self.ctx.play("error")
+            self.ctx.say(T("msg_close_note_first"))
+        return busy
+
     def on_rename(self, event=None):
         key = self._key()
-        if not key:
+        if not key or self._is_open(key):
             return
         st = self.ctx.storage
         if key[0] == "nb":
@@ -520,7 +564,7 @@ class MainFrame(wx.Frame):
 
     def on_delete(self, event=None):
         key = self._key()
-        if not key:
+        if not key or self._is_open(key):
             return
         st = self.ctx.storage
         if key[0] == "nb":
@@ -550,6 +594,8 @@ class MainFrame(wx.Frame):
         key = self._key()
         if not key or key[0] != "note":
             self.ctx.say(T("msg_select_note"))
+            return
+        if self._is_open(key):
             return
         others = [nb for nb in self.ctx.storage.list_notebooks() if nb != key[1]]
         if not others:
@@ -597,8 +643,9 @@ class MainFrame(wx.Frame):
         self.open_note(nb, title)
 
     def on_quick_note(self, event=None):
-        if self._modal_depth > 0:
+        if self._modal_depth > 0 or not self.IsEnabled():
             self.ctx.say(T("msg_finish_first"))
+            self._activate_open_dialog()
             return
         prompt = C.TextPrompt(self, T("quick_title"), T("ask_quick"))
         text = prompt.value() if self._modal(prompt) == wx.ID_OK else None
@@ -612,6 +659,17 @@ class MainFrame(wx.Frame):
         line = text.strip()
         if self.ctx.settings["quick_timestamp"]:
             line = "[%s] %s" % (self.ctx.time_str(), line)
+        open_ed = self.ctx.open_editor(nb, title)
+        if open_ed is not None:
+            # Today's note is open: the line goes into that window (and is saved there), so
+            # the open window cannot later save over it.
+            if not open_ed.append_line(line):
+                self.ctx.play("error")
+                self.ctx.say(T("msg_note_busy"))
+                return
+            self.ctx.say(T("msg_quick_added_open"))
+            self.tree.SetFocus()
+            return
         try:
             st.ensure_notebook(nb)
             st.append_to_note(nb, title, line)
@@ -625,14 +683,14 @@ class MainFrame(wx.Frame):
 
     # ================= search =================
     def on_search(self, event=None):
-        dlg = SearchDialog(self, self.ctx)
+        dlg = SearchDialog(self, self.ctx, self._current_notebook())
         result = self._modal(dlg)
-        chosen, query = dlg.chosen, dlg.query
+        chosen, find = dlg.chosen, dlg.find_options()
         dlg.Destroy()
         if result == wx.ID_OK and chosen:
             self.refresh_tree(("note", chosen.notebook, chosen.title))
             self.open_note(chosen.notebook, chosen.title,
-                           find_text=query if chosen.in_text else None)
+                           find=find if chosen.in_text else None)
         else:
             self.tree.SetFocus()
 
@@ -681,6 +739,10 @@ class MainFrame(wx.Frame):
         self.tree.SetFocus()
 
     def on_import(self, event=None):
+        if self.ctx.editors:
+            self.ctx.play("error")
+            self.ctx.say(T("msg_close_notes_first"))
+            return
         dlg = self._file_dialog(T("import_title"), T("backup_wildcard_open"),
                                 wx.FD_OPEN | wx.FD_FILE_MUST_EXIST)
         path = dlg.GetPath() if self._modal(dlg) == wx.ID_OK else None
@@ -795,8 +857,9 @@ class MainFrame(wx.Frame):
             self._hotkey_ok = False
 
     def on_hotkey(self, event):
-        if self._modal_depth > 0:
+        if self._modal_depth > 0 or not self.IsEnabled():
             self.ctx.say(T("msg_finish_first"))
+            self._activate_open_dialog()
             return
         if self.IsIconized():
             self.Iconize(False)
@@ -816,6 +879,22 @@ class MainFrame(wx.Frame):
         except Exception:
             pass
 
+    def close_notes(self):
+        """Close every open note window (each asks about unsaved changes).
+        Returns False if the person chose Cancel in one of them."""
+        for editor in list(self.ctx.editors.values()):
+            try:
+                if not editor.Close():
+                    editor.bring_to_front()
+                    return False
+            except RuntimeError:
+                pass
+        return True
+
     def on_close(self, event):
+        if not self.close_notes():
+            if event.CanVeto():
+                event.Veto()
+                return
         self.shutdown()
         self.Destroy()

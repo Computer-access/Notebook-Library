@@ -11,9 +11,13 @@ Made for reading and searching long notes with a screen reader:
     reading mode (read-only), and "where am I" with percent.
   * No buttons to tab through: Save, Save and done and Close (and every other command)
     are in a popup note menu. Open it with F10, the Applications key or Shift+F10.
+  * A note is a window of its own (with its own taskbar button and Alt+Tab entry), not a
+    dialog that locks the main window. Going to another program and back never leaves a
+    window disabled or hidden, the main window stays usable, and several notes can be open.
 """
 import threading
 import time
+from types import SimpleNamespace
 
 import wx
 
@@ -25,16 +29,26 @@ from .storage import LARGE_NOTE_BYTES, StorageError
 from .ui_dialogs import FindDialog
 
 CHUNK_CHARS = 400000          # how much text is put into the (hidden) box in one step
-NUMBER_LIMIT = 3000000        # above this many characters "match 3 of 17" is skipped (too slow)
+INDEX_NOTICE_CHARS = 2000000  # searching a note bigger than this says "searching" first
 
 
-class NoteEditor(wx.Dialog):
-    def __init__(self, parent, ctx, notebook, title, text, find_text=None, cursor_end=True,
-                 position=None, reading=False):
-        """`text` is the note text, or None for a large note that must be loaded in the background."""
-        super().__init__(parent, title=T("editor_title", title), size=(780, 580),
-                         style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER | wx.MAXIMIZE_BOX)
+class NoteEditor(wx.Frame):
+    def __init__(self, ctx, notebook, title, text, find=None, cursor_end=True,
+                 position=None, reading=False, on_closed=None):
+        """`text` is the note text, or None for a large note that must be loaded in the background.
+
+        `find` is text to find when the note opens, or a dict of find options (query, case,
+        word, regex) from the search of all notes. `on_closed(editor)` is called after the
+        window has closed; `editor.result` is wx.ID_OK, wx.ID_CANCEL or wx.ID_FORWARD (the
+        person asked for the note in `editor.goto`)."""
+        # No parent: an unowned window is never hidden or minimized together with the main
+        # window, and Windows lists it in the taskbar and in Alt+Tab.
+        super().__init__(None, title=T("editor_title", title), size=(780, 580))
         self.ctx = ctx
+        self.storage = ctx.storage         # the notes folder this note lives in, even if the
+                                           # folder in Settings is changed while it is open
+        self.on_closed = on_closed
+        self.result = None
         self.notebook = notebook
         self.note_title = title
         self.modified = False
@@ -51,12 +65,20 @@ class NoteEditor(wx.Dialog):
         self._menu_pick = None
         self._last_block_msg = 0.0
         self._rtf_ok = False               # the person agreed to save an RTF from another program as plain RTF
-        self.find_opts = {"query": find_text or "", "case": False, "word": False,
+        self._index = None                 # MatchIndex of the last search, valid for one text
+        self.find_opts = {"query": "", "case": False, "word": False,
                           "regex": False, "replacement": "", "special": None, "custom": False}
-        self._start = dict(find_text=find_text, cursor_end=cursor_end, position=position)
+        if isinstance(find, dict):
+            for key in ("query", "case", "word", "regex"):
+                if key in find:
+                    self.find_opts[key] = find[key]
+        elif find:
+            self.find_opts["query"] = find
+        self._start = dict(find=bool(self.find_opts["query"]), cursor_end=cursor_end, position=position)
 
-        label = wx.StaticText(self, label=T("editor_label"))
-        self.text = wx.TextCtrl(self, style=wx.TE_MULTILINE | wx.TE_RICH2)
+        self.panel = panel = wx.Panel(self)
+        label = wx.StaticText(panel, label=T("editor_label"))
+        self.text = wx.TextCtrl(panel, style=wx.TE_MULTILINE | wx.TE_RICH2)
         try:
             self.text.SetMaxLength(0)      # no 32 KB limit
         except Exception:
@@ -65,8 +87,8 @@ class NoteEditor(wx.Dialog):
         font.SetPointSize(ctx.settings["font_size"])
         self.text.SetFont(font)
 
-        self.status = wx.StaticText(self, label="")
-        self.gauge = wx.Gauge(self, range=100, size=(-1, 14))
+        self.status = wx.StaticText(panel, label="")
+        self.gauge = wx.Gauge(panel, range=100, size=(-1, 14))
         self.status.Hide()
         self.gauge.Hide()
 
@@ -75,8 +97,13 @@ class NoteEditor(wx.Dialog):
         sizer.Add(self.text, 1, wx.LEFT | wx.RIGHT | wx.EXPAND, 8)
         sizer.Add(self.status, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
         sizer.Add(self.gauge, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 8)
-        self.SetSizer(sizer)
-        self.CentreOnParent()
+        panel.SetSizer(sizer)
+        main = wx.GetApp().GetTopWindow() if wx.GetApp() else None
+        if main is not None and main.IsShown() and not main.IsIconized():
+            self.CentreOnScreen()
+            self.SetPosition(main.GetPosition() + wx.Point(30, 30))
+        else:
+            self.CentreOnScreen()
 
         self.text.Bind(wx.EVT_TEXT, self.on_text)
         self.text.Bind(wx.EVT_CHAR, self.on_char)
@@ -97,6 +124,8 @@ class NoteEditor(wx.Dialog):
             self._begin_large_load()
         else:
             self.text.ChangeValue(text)
+            # the text is known: no need to read it back from the box (slow for big notes)
+            self._pm = textutil.PosMap(text, plain=self._plain)
             self._after_loaded()
 
     # ---------- titles and mode ----------
@@ -138,10 +167,10 @@ class NoteEditor(wx.Dialog):
         self.text.Enable(False)
         self.status.Show()
         self.gauge.Show()
-        self.Layout()
+        self.panel.Layout()
         self.SetTitle(T("editor_title_loading", self.note_title))
         try:
-            size_kb = max(1, self.ctx.storage.note_size(self.notebook, self.note_title) // 1024)
+            size_kb = max(1, self.storage.note_size(self.notebook, self.note_title) // 1024)
         except (StorageError, OSError):
             size_kb = 0
         self._set_status(T("msg_loading", size_kb), 0)
@@ -151,7 +180,7 @@ class NoteEditor(wx.Dialog):
 
     def _read_worker(self):
         try:
-            data = self.ctx.storage.read_note(self.notebook, self.note_title)
+            data = self.storage.read_note(self.notebook, self.note_title)
             data = data.replace("\r\n", "\n").replace("\r", "\n")
             chunks = textutil.split_chunks(data, CHUNK_CHARS)
             # Everything slow is prepared here, away from the window: the position tables
@@ -168,9 +197,7 @@ class NoteEditor(wx.Dialog):
         if error is not None:
             self.ctx.play("error")
             C.show_error(self, C.error_text(error))
-            self._closed = True
-            self._stop_timer()
-            self.EndModal(wx.ID_CANCEL)
+            self._end(wx.ID_CANCEL)
             return
         self._chunks = chunks
         self._ready_pm = posmap
@@ -219,7 +246,7 @@ class NoteEditor(wx.Dialog):
         self.gauge.Hide()
         self.text.Enable(True)
         self.text.Show()
-        self.Layout()
+        self.panel.Layout()
         self._after_loaded()
         self.ctx.play("loaded")
         self.ctx.say(T("msg_loaded", self._pm.text.count("\n") + 1))
@@ -263,8 +290,7 @@ class NoteEditor(wx.Dialog):
         start = self._start
         value = self._value()
         self.text.SetFocus()
-        if start["find_text"]:
-            self.find_opts["query"] = start["find_text"]
+        if start["find"]:
             if self._find(False, announce=True, from_start=True):
                 return
         if start["position"] is not None:
@@ -308,6 +334,7 @@ class NoteEditor(wx.Dialog):
             event.Skip()
             return
         self._pm = None
+        self._index = None
         if not self.modified:
             self.modified = True
             self._update_title()
@@ -371,11 +398,12 @@ class NoteEditor(wx.Dialog):
             event.Skip()
 
     def on_close(self, event):
+        if self._closed:
+            event.Skip()
+            return
         if self.loading:
             self._cancel_load = True
-            self._closed = True
-            self._stop_timer()
-            self.EndModal(wx.ID_CANCEL)
+            self._end(wx.ID_CANCEL)
             return
         if self.modified:
             answer = C.ask_save_changes(self, T("ask_save_changes"), T("save_changes_title"))
@@ -395,14 +423,76 @@ class NoteEditor(wx.Dialog):
             self.timer = None
 
     def _finish(self, code):
-        self._closed = True
-        self._stop_timer()
         if not self.loading:
             try:
-                self.ctx.storage.set_position(self.notebook, self.note_title, self._caret())
+                self.storage.set_position(self.notebook, self.note_title, self._caret())
             except Exception:
                 pass
-        self.EndModal(code)
+        self._end(code)
+
+    def _end(self, code):
+        """Close the window for good and tell the main window (which may refresh its tree
+        or open the next note)."""
+        if self._closed and self.result is not None:
+            return
+        self._closed = True
+        self.result = code
+        self._stop_timer()
+        # what the main window needs to know, kept apart from the window that goes away
+        info = SimpleNamespace(editor=self, key=self.key, result=code, goto=self.goto)
+        if self.ctx.editors.get(self.key) is self:
+            del self.ctx.editors[self.key]
+        callback = self.on_closed
+        self.Hide()
+        self.Destroy()
+        if callback is not None:
+            wx.CallAfter(callback, info)
+
+    @property
+    def key(self):
+        return (self.notebook, self.note_title)
+
+    def bring_to_front(self):
+        """Show this note again (it may be minimized or behind other programs)."""
+        if self._closed:
+            return
+        if self.IsIconized():
+            self.Iconize(False)
+        self.Show()
+        self.Raise()
+        wx.CallAfter(self.restore_focus)
+
+    def search_for(self, find):
+        """Find text (or find options from the search of all notes) from the top."""
+        if self._closed or self.loading or not find:
+            return
+        if isinstance(find, dict):
+            for key in ("query", "case", "word", "regex"):
+                if key in find:
+                    self.find_opts[key] = find[key]
+        else:
+            self.find_opts.update(query=find, case=False, word=False, regex=False)
+        self.find_opts["special"] = None
+        self._find(False, announce=True, from_start=True)
+
+    def append_line(self, line):
+        """Add a line at the end of the note (a quick note for today while today's note is
+        open here), without moving the caret, and save quietly. Returns False if that is not
+        possible right now (the note is still loading)."""
+        if self._closed or self.loading:
+            return False
+        value = self._value()
+        sep = "" if not value or value.endswith("\n") else "\n"
+        a, b = self.text.GetSelection()
+        self.text.AppendText(sep + line + "\n")
+        self.text.SetSelection(a, b)
+        self._pm = None
+        self._index = None
+        if not self.modified:
+            self.modified = True
+            self._update_title()
+        self.save(quiet=True)
+        return True
 
     # ---------- the note menu (replaces the Save / Save and done / Close buttons) ----------
     def show_menu(self):
@@ -422,13 +512,13 @@ class NoteEditor(wx.Dialog):
             self._menu_actions[int(item_id)] = fn
 
         if self.loading:
-            add(menu, "mn_close", "Esc", self.Close)
+            add(menu, "mn_close", "Esc", self._menu_close)
             self._popup(menu)
             return
 
         add(menu, "mn_save", "Ctrl+S", self.save)
         add(menu, "mn_done", "Ctrl+Enter", self.done)
-        add(menu, "mn_close", "Esc", self.Close)
+        add(menu, "mn_close", "Esc", self._menu_close)
         menu.AppendSeparator()
 
         edit = wx.Menu()
@@ -500,6 +590,9 @@ class NoteEditor(wx.Dialog):
         except RuntimeError:
             pass
 
+    def _menu_close(self):
+        self.Close()
+
     # ---------- actions ----------
     def _may_write_rtf(self, quiet):
         """An RTF note made by another program (WordPad, Word ...) can hold bold text, colours
@@ -508,7 +601,7 @@ class NoteEditor(wx.Dialog):
         if self._rtf_ok:
             return True
         try:
-            foreign = self.ctx.storage.is_foreign_rtf(self.notebook, self.note_title)
+            foreign = self.storage.is_foreign_rtf(self.notebook, self.note_title)
         except (StorageError, OSError):
             foreign = False
         if foreign:
@@ -527,7 +620,7 @@ class NoteEditor(wx.Dialog):
         if len(value) > LARGE_NOTE_BYTES and not quiet:
             self.ctx.say(T("msg_saving_large"))
         try:
-            self.ctx.storage.write_note(self.notebook, self.note_title, value)
+            self.storage.write_note(self.notebook, self.note_title, value)
         except (StorageError, OSError) as exc:
             self.ctx.play("error")
             C.show_error(self, C.error_text(exc))
@@ -563,8 +656,8 @@ class NoteEditor(wx.Dialog):
                        len(value.split()), len(value)))
 
     def go_to_line(self):
-        value = self._value()
-        line, _col, total = textutil.line_col(value, self._caret())
+        pm = self._map()
+        line, total = pm.line_of(self._caret()), pm.line_count()
         answer = C.ask_text(self, T("goto_title"), T("goto_prompt", total), str(line))
         if answer is None:
             self.text.SetFocus()
@@ -578,8 +671,9 @@ class NoteEditor(wx.Dialog):
         self._jump_to_line(max(1, min(number, total)))
 
     def _jump_to_line(self, number):
-        value = self._value()
-        index = textutil.index_of_line(value, number)
+        pm = self._map()
+        value = pm.text
+        index = pm.line_start(number)
         self._set_caret(index)
         start, end = textutil.line_bounds(value, index)
         self.ctx.say(T("msg_at_line", number, value[start:end] or T("msg_blank_line")))
@@ -643,31 +737,46 @@ class NoteEditor(wx.Dialog):
             return
         self._find(backwards)
 
+    def _match_index(self, pattern):
+        """All matches of the search, found once per text and search (see MatchIndex)."""
+        pm = self._map()
+        idx = self._index
+        if (idx is not None and idx.text is pm.text and idx.pattern.pattern == pattern.pattern
+                and idx.pattern.flags == pattern.flags):
+            return idx
+        if len(pm.text) > INDEX_NOTICE_CHARS:
+            self.ctx.say(T("msg_working"))
+        with wx.BusyCursor():
+            idx = S.MatchIndex(pm.text, pattern)
+        self._index = idx
+        return idx
+
     def _find(self, backwards, announce=True, from_start=False):
         pattern = self._pattern()
         if pattern is None:
             return False
-        value = self._value()
+        idx = self._match_index(pattern)
+        value = idx.text
         a, b = self._selection()
         if from_start:
-            match, wrapped = S.find_next(value, pattern, 0)
+            i, wrapped = idx.next_after(0)
         elif backwards:
-            match, wrapped = S.find_prev(value, pattern, a)
+            i, wrapped = idx.prev_before(a)
         else:
-            match, wrapped = S.find_next(value, pattern, b)
-        if match is None:
+            i, wrapped = idx.next_after(b)
+        if i is None:
             self.ctx.play("search_none")
             if announce:
                 self.ctx.say(T("msg_not_found", self._qname()))
             return False
-        self._select(match.start(), match.end())
+        start, end = idx.span(i)
+        self._select(start, end)
         self.ctx.play("wrap" if wrapped else "search_found")
         if announce:
-            line, _c, _t = textutil.line_col(value, match.start())
-            snippet = S.snippet_at(value, match.start()) or T("msg_blank_line")
-            if len(value) <= NUMBER_LIMIT:
-                number, total = S.match_number(value, pattern, match)
-                text = T("msg_match", number, total, line, snippet)
+            line = self._map().line_of(start)
+            snippet = S.snippet_at(value, start) or T("msg_blank_line")
+            if idx.complete:
+                text = T("msg_match", idx.number(i), len(idx), line, snippet)
             else:
                 text = T("msg_found", line, snippet)
             if wrapped:
@@ -679,7 +788,7 @@ class NoteEditor(wx.Dialog):
         pattern = self._pattern()
         if pattern is None:
             return
-        n = S.count_matches(self._value(), pattern)
+        n = len(self._match_index(pattern))
         if n == 0:
             self.ctx.play("search_none")
             self.ctx.say(T("msg_not_found", self._qname()))
@@ -694,8 +803,8 @@ class NoteEditor(wx.Dialog):
         pattern = self._pattern()
         if pattern is None:
             return
-        value = self._value()
-        hits = S.find_all(value, pattern)
+        idx = self._match_index(pattern)
+        hits = idx.hits()
         if not hits:
             self.ctx.play("search_none")
             self.ctx.say(T("msg_not_found", self._qname()))
@@ -704,7 +813,7 @@ class NoteEditor(wx.Dialog):
         self.ctx.play("search_found")
         labels = [T("find_all_item", h.line, h.snippet or T("msg_blank_line")) for h in hits]
         index = C.ask_choice(self, T("find_all_title"),
-                             T("find_all_prompt", len(hits), self._qname()), labels)
+                             T("find_all_prompt", len(idx), self._qname()), labels)
         self.text.SetFocus()
         if index is None:
             return
@@ -767,7 +876,8 @@ class NoteEditor(wx.Dialog):
         # Replacing through the selection keeps Control+Z working (one undo step).
         self.text.SetSelection(0, self.text.GetLastPosition())
         self.text.WriteText(new_value)
-        self._pm = None
+        self._pm = textutil.PosMap(new_value, plain=self._plain)   # known: no read-back
+        self._index = None
         self._set_caret(caret)
         self.ctx.play("create")
         self.ctx.say(T("msg_replaced", n))
@@ -775,15 +885,16 @@ class NoteEditor(wx.Dialog):
     # ---------- bookmarks ----------
     def _bookmarks(self):
         try:
-            return self.ctx.storage.get_bookmarks(self.notebook, self.note_title)
+            return self.storage.get_bookmarks(self.notebook, self.note_title)
         except Exception:
             return []
 
     def toggle_bookmark(self):
-        value = self._value()
-        line, _c, _t = textutil.line_col(value, self._caret())
+        pm = self._map()
+        value = pm.text
+        line = pm.line_of(self._caret())
         try:
-            added = self.ctx.storage.toggle_bookmark(self.notebook, self.note_title, line)
+            added = self.storage.toggle_bookmark(self.notebook, self.note_title, line)
         except (StorageError, OSError) as exc:
             C.show_error(self, C.error_text(exc))
             return
@@ -800,8 +911,9 @@ class NoteEditor(wx.Dialog):
             self.ctx.play("search_none")
             self.ctx.say(T("msg_bm_none"))
             return
-        value = self._value()
-        line, _c, _t = textutil.line_col(value, self._caret())
+        pm = self._map()
+        value = pm.text
+        line = pm.line_of(self._caret())
         wrapped = False
         if step > 0:
             later = [m for m in marks if m > line]
@@ -811,7 +923,7 @@ class NoteEditor(wx.Dialog):
             earlier = [m for m in marks if m < line]
             target = earlier[-1] if earlier else marks[-1]
             wrapped = not earlier
-        index = textutil.index_of_line(value, target)
+        index = pm.line_start(target)
         self._set_caret(index)
         start, end = textutil.line_bounds(value, index)
         self.ctx.play("wrap" if wrapped else "bookmark")
@@ -823,10 +935,11 @@ class NoteEditor(wx.Dialog):
             self.ctx.play("search_none")
             self.ctx.say(T("msg_bm_none"))
             return
-        value = self._value()
+        pm = self._map()
+        value = pm.text
         labels = []
         for m in marks:
-            index = textutil.index_of_line(value, m)
+            index = pm.line_start(m)
             start, end = textutil.line_bounds(value, index)
             labels.append(T("find_all_item", m, value[start:end].strip() or T("msg_blank_line")))
         index = C.ask_choice(self, T("bm_title"), T("bm_prompt", len(marks)), labels)
@@ -836,7 +949,7 @@ class NoteEditor(wx.Dialog):
 
     # ---------- previous / next note ----------
     def go_neighbour(self, step):
-        title = self.ctx.storage.neighbour_note(self.notebook, self.note_title, step,
+        title = self.storage.neighbour_note(self.notebook, self.note_title, step,
                                                 self.ctx.settings["sort_notes"])
         if title is None:
             self.ctx.play("wrap")

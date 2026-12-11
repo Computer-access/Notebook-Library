@@ -7,6 +7,8 @@ our own word boundaries that treat the whole Kannada and Devanagari blocks (exce
 the Devanagari danda) and the joiners as part of a word.
 """
 import re
+from array import array
+from bisect import bisect_left, bisect_right
 from collections import namedtuple
 
 # characters that can be part of a word
@@ -150,3 +152,73 @@ def replace_all(text, pattern, replacement, regex=False):
         except (re.error, IndexError) as exc:
             raise PatternError(str(exc))
     return pattern.subn(lambda m: replacement, text)
+
+
+class MatchIndex:
+    """Every match of one search in one text, found once.
+
+    "Find next", "find previous", "match 3 of 17", "count" and "list all" then need no new
+    pass over the text: each is a binary search in the list. This keeps F3 instant in a
+    note of many megabytes, and "match 3 of 17" can be said for notes of any size.
+    Matches do not overlap (as in count and replace all); empty matches are skipped.
+    """
+
+    LIMIT = 2000000          # more matches than this: the list stops (`complete` is False)
+
+    def __init__(self, text, pattern, limit=None):
+        self.text = text
+        self.pattern = pattern
+        self.starts = array("q")
+        self.ends = array("q")
+        self.complete = True
+        limit = limit or self.LIMIT
+        add_s, add_e = self.starts.append, self.ends.append
+        for m in pattern.finditer(text):
+            s, e = m.span()
+            if e > s:
+                add_s(s)
+                add_e(e)
+                if len(self.starts) >= limit:
+                    self.complete = False
+                    break
+
+    def __len__(self):
+        return len(self.starts)
+
+    def span(self, i):
+        return self.starts[i], self.ends[i]
+
+    def next_after(self, pos):
+        """(index, wrapped) of the first match starting at or after pos, or (None, False)."""
+        if not self.starts:
+            return None, False
+        i = bisect_left(self.starts, pos)
+        if i < len(self.starts):
+            return i, False
+        return 0, pos > 0
+
+    def prev_before(self, pos):
+        """(index, wrapped) of the last match that ends at or before pos."""
+        if not self.starts:
+            return None, False
+        i = bisect_right(self.ends, pos) - 1
+        if i >= 0:
+            return i, False
+        return len(self.starts) - 1, True
+
+    def number(self, i):
+        """1-based number of match i."""
+        return i + 1
+
+    def hits(self, limit=5000):
+        """The first `limit` matches as Hit tuples (line numbers start at 1)."""
+        text = self.text
+        hits = []
+        line = 1
+        last = 0
+        for i in range(min(limit, len(self.starts))):
+            s, e = self.starts[i], self.ends[i]
+            line += text.count("\n", last, s)
+            last = s
+            hits.append(Hit(s, e, line, snippet_at(text, s)))
+        return hits

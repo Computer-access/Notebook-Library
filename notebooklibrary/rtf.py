@@ -18,6 +18,32 @@ _TOKEN = re.compile(
     r"|([^\\{}\r\n]+)",                    # 6: plain text
     re.S)
 
+# A run of \\uN? letters (how WordPad, Word and this program write Kannada and Hindi).
+# Read in one step instead of letter by letter: a big note opens many times faster.
+# Letters as \\uN?, plain ASCII text, \\par, \\line and \\tab are read together as one
+# run, in C-speed steps, instead of token by token: a big Kannada or Hindi note is mostly
+# \\uN? letters. _RUN_END finds where such a run stops.
+_RUN_END = re.compile(r"[{}\x00-\x09\x0b\x0c\x0e-\x1f\x7f-\xff]"
+                      r"|\\(?!u-?\d{1,6} ?\?|(?:par|line|tab)(?![a-zA-Z0-9-]))")
+_UWORD = re.compile(r"\\(par|line|tab) ?|[\r\n]+")
+_USPLIT = re.compile(r"\\u(-?\d{1,6}) ?\?")
+_RUN_WORDS = {"par": "\n", "line": "\n", "tab": "\t"}
+
+
+def _run_text(run):
+    """Turn one run (see _URUN) into text. Kept to C-speed steps: a note of many
+    megabytes holds millions of \\uN? letters."""
+    run = _UWORD.sub(lambda m: _RUN_WORDS.get(m.group(1), ""), run)
+    parts = _USPLIT.split(run)
+    numbers = parts[1::2]
+    if numbers:
+        letters = {}
+        for num in set(numbers):
+            v = int(num)
+            letters[num] = chr(v + 65536 if v < 0 else v)
+        parts[1::2] = map(letters.__getitem__, numbers)
+    return "".join(parts)
+
 # groups whose text is never shown
 _SKIP = set("""
 fonttbl colortbl stylesheet info pict object objdata header footer headerl headerr headerf
@@ -89,6 +115,15 @@ def rtf_to_text(data):
     pos = 0
     n = len(data)
     while pos < n:
+        if (not skip and not star and state[1] == 1 and not state[0] and not state[3]
+                and data[pos] != "{" and data[pos] != "}"):
+            stop = _RUN_END.search(data, pos)
+            end = stop.start() if stop is not None else n
+            if end > pos:
+                flush()
+                out.append(_run_text(data[pos:end]))
+                pos = end
+                continue
         m = _TOKEN.match(data, pos)
         if m is None:            # a lone backslash at the very end
             break
@@ -218,19 +253,24 @@ def text_to_rtf(text, font="Nirmala UI", size=12):
     written as \\uN (so Kannada and Hindi survive), line breaks become paragraphs.
     Nirmala UI is the Windows font that has both Kannada and Devanagari letters."""
     text = text.replace("\r\n", "\n").replace("\r", "\n")
-    out = ["{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\fnil\\fcharset0 %s;}}\r\n" % font,
-           "{\\*\\generator %s;}\\viewkind4\\uc1\\pard\\f0\\fs%d " % (RTF_GENERATOR.decode(), size * 2)]
-    for ch in text:
+    head = ("{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\fnil\\fcharset0 %s;}}\r\n" % font
+            + "{\\*\\generator %s;}\\viewkind4\\uc1\\pard\\f0\\fs%d " % (RTF_GENERATOR.decode(), size * 2))
+    # One table for every different letter in the note, then str.translate does the whole
+    # text at C speed (a letter-by-letter loop took seconds for a big note).
+    table = {}
+    for ch in set(text):
         if ch == "\n":
-            out.append("\\par\r\n")
+            table[10] = "\\par\r\n"
         elif ch == "\t":
-            out.append("\\tab ")
+            table[9] = "\\tab "
         elif ch in "\\{}":
-            out.append("\\" + ch)
+            table[ord(ch)] = "\\" + ch
         elif " " <= ch < "\x7f":
-            out.append(ch)
+            continue
         else:
-            for unit in memoryview(ch.encode("utf-16-le", "surrogatepass")).cast("H"):
-                out.append("\\u%d?" % (unit - 65536 if unit > 32767 else unit))
-    out.append("\\par\r\n}\r\n")     # the reader drops this last \par again: exact round trip
-    return "".join(out).encode("ascii")
+            table[ord(ch)] = "".join(
+                "\\u%d?" % (unit - 65536 if unit > 32767 else unit)
+                for unit in memoryview(ch.encode("utf-16-le", "surrogatepass")).cast("H"))
+    body = text.translate(table)
+    # the reader drops this last \par again: exact round trip
+    return (head + body + "\\par\r\n}\r\n").encode("ascii")

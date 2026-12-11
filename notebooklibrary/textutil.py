@@ -109,6 +109,25 @@ class PosMap:
         self._nl = [m.start() for m in _NEWLINE.finditer(self.text)]
         self._nl_after = [q + i + 2 for i, q in enumerate(self._nl)]
 
+    def line_count(self):
+        if self._nl is None:
+            self._build()
+        return len(self._nl) + 1
+
+    def line_start(self, line):
+        """Index where a 1-based line starts (clamped). A binary-search table, so going to
+        line 400000 of a big note costs nothing."""
+        if self._nl is None:
+            self._build()
+        line = max(1, min(int(line), len(self._nl) + 1))
+        return 0 if line == 1 else self._nl[line - 2] + 1
+
+    def line_of(self, index):
+        """1-based line number of an index."""
+        if self._nl is None:
+            self._build()
+        return bisect_left(self._nl, index) + 1
+
     def to_native(self, index):
         if not self.plain:
             return to_u16(self.text, index, self.astral)

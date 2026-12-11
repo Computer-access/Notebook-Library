@@ -17,12 +17,13 @@ There is no GUI code in this file, so it can be tested on its own.
 """
 import json
 import os
-import re
 import shutil
+import threading
 import zipfile
-from collections import namedtuple
+from collections import OrderedDict, namedtuple
 from datetime import datetime
 
+from . import search_tools
 from .rtf import RTF_GENERATOR, RtfError, looks_like_rtf, rtf_to_text, text_to_rtf
 
 NOTE_EXT = ".txt"
@@ -34,6 +35,7 @@ MAX_NAME_LENGTH = 100
 MAX_IMPORT_FILE = 50 * 1024 * 1024
 LARGE_NOTE_BYTES = 300 * 1024      # above this the editor loads in pieces and details skip word counts
 SEARCH_READ_LIMIT = 40 * 1024 * 1024
+TEXT_CACHE_CHARS = 48 * 1000 * 1000    # note texts kept in memory for search and details
 RESERVED_NAMES = (
     {"CON", "PRN", "AUX", "NUL"}
     | {"COM%d" % i for i in range(1, 10)}
@@ -41,7 +43,8 @@ RESERVED_NAMES = (
 )
 
 NoteInfo = namedtuple("NoteInfo", "title created modified")
-SearchResult = namedtuple("SearchResult", "notebook title line snippet in_text")
+SearchResult = namedtuple("SearchResult", "notebook title line snippet in_text count",
+                          defaults=(0,))
 TrashItem = namedtuple("TrashItem", "id kind notebook title deleted")
 
 
@@ -149,11 +152,70 @@ def _created(st):
     return getattr(st, "st_birthtime", st.st_ctime)
 
 
+class TextCache:
+    """Texts of note files, kept while the file is unchanged (same size and time).
+
+    Searching all notes a second time, or moving through the tree, then reads nothing from
+    disk and does not parse RTF again. Thread safe: the search runs in a background thread.
+    """
+
+    def __init__(self, limit=TEXT_CACHE_CHARS):
+        self.limit = limit
+        self._items = OrderedDict()      # path -> (stamp, text, counts or None)
+        self._chars = 0
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _stamp(path):
+        st = os.stat(path)
+        return (st.st_size, st.st_mtime_ns)
+
+    def get(self, path, stamp=None):
+        """(text, counts) of a file; counts is None until put_counts. Reads the file if needed."""
+        stamp = stamp or self._stamp(path)
+        with self._lock:
+            item = self._items.get(path)
+            if item is not None and item[0] == stamp:
+                self._items.move_to_end(path)
+                return item[1], item[2]
+        text = read_note_file(path)
+        self._put(path, stamp, text, None)
+        return text, None
+
+    def _put(self, path, stamp, text, counts):
+        with self._lock:
+            old = self._items.pop(path, None)
+            if old is not None:
+                self._chars -= len(old[1])
+            if len(text) > self.limit // 4:
+                return                     # one huge note would push all others out
+            self._items[path] = (stamp, text, counts)
+            self._chars += len(text)
+            while self._chars > self.limit and self._items:
+                _p, item = self._items.popitem(last=False)
+                self._chars -= len(item[1])
+
+    def put_counts(self, path, stamp, text, counts):
+        self._put(path, stamp, text, counts)
+
+    def forget(self, path):
+        with self._lock:
+            old = self._items.pop(path, None)
+            if old is not None:
+                self._chars -= len(old[1])
+
+    def clear(self):
+        with self._lock:
+            self._items.clear()
+            self._chars = 0
+
+
 class Storage:
     def __init__(self, root, note_format="txt"):
         self.root = root
         self.trash_root = os.path.join(root, ".trash")
         self.note_format = note_format if note_format in NOTE_FORMATS else "txt"
+        self.cache = TextCache()
 
     @property
     def default_ext(self):
@@ -309,7 +371,9 @@ class Storage:
     def write_note(self, nb, title, text):
         if not self.notebook_exists(nb):
             raise StorageError("no_notebook", nb)
-        write_note_file(self._note_path(nb, title), text)
+        path = self._note_path(nb, title)
+        self.cache.forget(path)
+        write_note_file(path, text)
 
     def append_to_note(self, nb, title, text):
         """Add text on a new line at the end of a note. Creates the note if needed."""
@@ -486,9 +550,12 @@ class Storage:
                   "words": None, "chars": None, "lines": None, "large": st.st_size > LARGE_NOTE_BYTES,
                   "format": "rtf" if is_rtf_path(path) else "txt"}
         if not result["large"]:
-            text = read_note_file(path)
-            result.update(words=len(text.split()), chars=len(text),
-                          lines=text.count("\n") + 1 if text else 0)
+            stamp = (st.st_size, st.st_mtime_ns)
+            text, counts = self.cache.get(path, stamp)
+            if counts is None:
+                counts = (len(text.split()), len(text), text.count("\n") + 1 if text else 0)
+                self.cache.put_counts(path, stamp, text, counts)
+            result.update(words=counts[0], chars=counts[1], lines=counts[2])
         return result
 
     def notebook_stats(self, nb):
@@ -587,45 +654,55 @@ class Storage:
             self.purge_trash(item.id)
 
     # ---------- search ----------
-    def search(self, query, where="both", limit=200, cancelled=None):
-        """where: 'both', 'titles' or 'text'. Case does not matter.
+    def search(self, query, where="both", limit=500, cancelled=None, case=False, word=False,
+               regex=False, notebook=None):
+        """Search the titles and/or the text of all notes (or of one notebook).
 
-        `cancelled` may be a function that returns True to stop early (used when the
-        search runs in a background thread and the person closes the window)."""
-        query = (query or "").strip()
-        if not query:
+        where: 'both', 'titles' or 'text'. case, word (whole words, right for Kannada and
+        Hindi) and regex as in Find inside a note. Each result gives the first matching
+        line and `count`, the number of matches in the note's text.
+        `cancelled` may be a function that returns True to stop early (the search runs in
+        a background thread and the person may close the window or start a new search).
+        Raises search_tools.PatternError for an invalid regular expression."""
+        query = (query or "").strip() if not regex else (query or "")
+        if not query.strip():
             return []
-        pattern = re.compile(re.escape(query), re.IGNORECASE)
+        pattern = search_tools.build_pattern(query, case, word, regex)
         results = []
-        for nb in self.list_notebooks():
-            for info in self.list_notes(nb):
+        notebooks = self.list_notebooks()
+        if notebook:
+            notebooks = [nb for nb in notebooks if nb.casefold() == notebook.casefold()]
+        for nb in notebooks:
+            try:
+                notes = self.list_notes(nb)
+            except (OSError, StorageError):
+                continue
+            for info in notes:
                 if len(results) >= limit or (cancelled and cancelled()):
                     return results
                 title_hit = where in ("both", "titles") and pattern.search(info.title)
-                text_hit = None
+                count = 0
                 line_no = 0
                 snippet = ""
                 if where in ("both", "text"):
+                    text = ""
                     try:
-                        if self.note_size(nb, info.title) > SEARCH_READ_LIMIT:
-                            text = ""
-                        else:
-                            text = self.read_note(nb, info.title)
+                        path = self._find_note(nb, info.title)
+                        if path is not None and os.path.getsize(path) <= SEARCH_READ_LIMIT:
+                            text = self.cache.get(path)[0]
                     except (OSError, StorageError):
                         text = ""
-                    match = pattern.search(text)
-                    if match:
-                        text_hit = match
-                        line_no = text.count("\n", 0, match.start()) + 1
-                        start = text.rfind("\n", 0, match.start()) + 1
-                        end = text.find("\n", match.end())
-                        if end == -1:
-                            end = len(text)
-                        snippet = text[start:end].strip()
-                        if len(snippet) > 90:
-                            snippet = snippet[:90].rstrip() + "..."
-                if title_hit or text_hit:
-                    results.append(SearchResult(nb, info.title, line_no, snippet, bool(text_hit)))
+                    first = None
+                    for m in pattern.finditer(text):
+                        if m.end() > m.start():
+                            if first is None:
+                                first = m
+                            count += 1
+                    if first is not None:
+                        line_no = text.count("\n", 0, first.start()) + 1
+                        snippet = search_tools.snippet_at(text, first.start())
+                if title_hit or count:
+                    results.append(SearchResult(nb, info.title, line_no, snippet, bool(count), count))
         return results
 
     # ---------- export / import ----------
