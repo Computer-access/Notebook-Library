@@ -109,6 +109,7 @@ class MainFrame(wx.Frame):
         label_info = wx.StaticText(panel, label=T("details_label"))
         self.info = wx.TextCtrl(panel, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2,
                                 size=(-1, 110))
+        C.fast_rich_text(self.info)
         self.btn_today = wx.Button(panel, label=T("btn_today"))
         self.btn_quick = wx.Button(panel, label=T("btn_quick"))
         self.btn_exit = wx.Button(panel, label=T("btn_exit"))

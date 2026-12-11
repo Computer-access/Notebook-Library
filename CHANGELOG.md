@@ -2,6 +2,17 @@
 
 ## 2.2.0
 
+### Fixed
+* **The program no longer hangs with Kannada, Hindi and other Indian-language notes.** The
+  Windows text box looked for a font for every run of Indian letters by itself, which with a
+  long note took minutes and made the window stop answering (it could not be focused or even
+  closed, often after switching to other programs and back, when the window is drawn again).
+  The text box now uses Nirmala UI, which has Latin and every Indian script, and that search
+  is off: a note of 2.6 million Kannada characters now opens in about half a second instead
+  of more than two minutes.
+* If the window ever stops answering for 15 seconds, the program writes to error.log where it
+  was, so the cause can be found.
+
 ### Changed
 * **Each note opens in its own window.** Before, an open note locked the main window, and
   after going to another program and back the note could be hidden behind the main window or

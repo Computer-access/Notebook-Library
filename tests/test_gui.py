@@ -161,8 +161,14 @@ class NoteWindowTests(unittest.TestCase):
         self.st.create_note("Work", "Big", text)
         t0 = time.time()
         ed = self._open("Work", "Big")
-        self.assertLess(time.time() - t0, 60)
+        self.assertLess(time.time() - t0, 20)        # it was 2 minutes with Windows' auto font
         self.assertFalse(ed.text.CanUndo())          # Ctrl+Z cannot take the loaded text away
+        import ctypes
+        from notebooklibrary import ui_common as C
+        options = ctypes.windll.user32.SendMessageW(ed.text.GetHandle(), 0x0400 + 121, 0, 0)
+        if C._indic_font_name():
+            self.assertFalse(options & C.IMF_AUTOFONT)
+            self.assertEqual(ed.text.GetFont().GetFaceName(), "Nirmala UI")
         ed.find_opts.update(query="number 59999", case=False, word=False, regex=False)
         self.assertTrue(ed._find(False))
         a, b = ed._selection()

@@ -1,11 +1,57 @@
 # -*- coding: utf-8 -*-
 """Small helpers shared by all windows. Every button text is translated."""
+import sys
+
 import wx
 
 from . import i18n
 from .config import APP_NAME
 from .i18n import T
 from .storage import INVALID_CHARS, StorageError
+
+
+IMF_AUTOFONT = 0x0002
+_EM_SETLANGOPTIONS = 0x0400 + 120
+_EM_GETLANGOPTIONS = 0x0400 + 121
+_INDIC_FONT = None
+
+
+def _indic_font_name():
+    """Nirmala UI has Latin and every Indian script (Windows 8.1 and later)."""
+    global _INDIC_FONT
+    if _INDIC_FONT is None:
+        try:
+            _INDIC_FONT = "Nirmala UI" if wx.FontEnumerator.IsValidFacename("Nirmala UI") else ""
+        except Exception:
+            _INDIC_FONT = ""
+    return _INDIC_FONT
+
+
+def fast_rich_text(ctrl, point_size=None):
+    """Make a Windows rich edit box quick with Kannada, Hindi and other Indian scripts.
+
+    By default the box looks for a font for every run of Indian letters by itself
+    ("auto font"). For a long Kannada note that took minutes (2.6 million characters:
+    51 seconds to put in, and the window hung again on every redraw); with one font that
+    has all the letters and auto font off it takes half a second. Call it before the text
+    is put in."""
+    font = ctrl.GetFont()
+    if point_size:
+        font.SetPointSize(point_size)
+    name = _indic_font_name()
+    if name:
+        font.SetFaceName(name)
+    ctrl.SetFont(font)
+    if not name or sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        send = ctypes.windll.user32.SendMessageW
+        hwnd = ctrl.GetHandle()
+        options = send(hwnd, _EM_GETLANGOPTIONS, 0, 0)
+        send(hwnd, _EM_SETLANGOPTIONS, 0, options & ~IMF_AUTOFONT)
+    except (AttributeError, OSError):
+        pass
 
 
 def error_text(exc):
@@ -135,8 +181,9 @@ class TextViewer(wx.Dialog):
         super().__init__(parent, title=title, size=(680, 520),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER | wx.MAXIMIZE_BOX)
         label = wx.StaticText(self, label=title)
-        self.text = wx.TextCtrl(self, value=text,
-                                style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
+        self.text = wx.TextCtrl(self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
+        fast_rich_text(self.text)
+        self.text.ChangeValue(text)
         close = wx.Button(self, wx.ID_CANCEL, T("close"))
         close.SetDefault()
         sizer = wx.BoxSizer(wx.VERTICAL)

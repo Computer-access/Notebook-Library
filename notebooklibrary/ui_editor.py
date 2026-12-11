@@ -29,7 +29,8 @@ from .i18n import T
 from .storage import LARGE_NOTE_BYTES, StorageError
 from .ui_dialogs import FindDialog
 
-CHUNK_CHARS = 400000          # how much text is put into the (hidden) box in one step
+CHUNK_CHARS = 8000000         # text put into the (hidden) box in one step: one step for
+                              # nearly every note (one SetValue is far quicker than appending)
 UNDO_LIMIT = 100              # the rich edit box's own default number of undo steps
 
 
@@ -96,9 +97,7 @@ class NoteEditor(wx.Frame):
             self.text.SetMaxLength(0)      # no 32 KB limit
         except Exception:
             pass
-        font = self.text.GetFont()
-        font.SetPointSize(ctx.settings["font_size"])
-        self.text.SetFont(font)
+        C.fast_rich_text(self.text, ctx.settings["font_size"])
 
         self.status = wx.StaticText(panel, label="")
         self.gauge = wx.Gauge(panel, range=100, size=(-1, 14))
@@ -232,7 +231,10 @@ class NoteEditor(wx.Frame):
         try:
             if self._chunks:
                 piece = self._chunks.pop(0)
-                self.text.AppendText(piece)
+                if self._done_chars == 0:
+                    self.text.ChangeValue(piece)
+                else:
+                    self.text.AppendText(piece)
                 self._done_chars += len(piece)
                 percent = int(100 * self._done_chars / self._total)
                 if percent != self._last_percent:
