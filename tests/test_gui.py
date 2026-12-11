@@ -91,7 +91,8 @@ class NoteWindowTests(unittest.TestCase):
         t0 = time.time()
         loaded = _pump(lambda: not ed.loading, 120)
         self.assertTrue(loaded, f"still loading after {time.time() - t0:.0f} s: "
-                        f"{getattr(ed, '_done_chars', 0)} of {getattr(ed, '_total', 0)} characters in")
+                        f"{getattr(ed, '_done_chars', 0)} of {getattr(ed, '_total', 0)} characters in, "
+                        f"{len(getattr(ed, '_chunks', None) or [])} pieces left")
         return ed
 
     def test_note_is_its_own_window_and_main_stays_enabled(self):

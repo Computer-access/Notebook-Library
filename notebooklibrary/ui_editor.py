@@ -224,7 +224,7 @@ class NoteEditor(wx.Frame):
         # No undo is recorded while it is filled: Ctrl+Z must never take the loaded text away.
         self.text.Freeze()
         _set_undo_limit(self.text, 0)
-        wx.CallLater(1, self._feed)
+        wx.CallAfter(self._feed)
 
     def _feed(self):
         if self._closed or self._cancel_load:
@@ -241,7 +241,7 @@ class NoteEditor(wx.Frame):
                 if percent >= self._next_milestone and self._chunks:
                     self.ctx.say(T("msg_loading_progress", percent), False)
                     self._next_milestone += 25
-                wx.CallLater(1, self._feed)
+                wx.CallAfter(self._feed)   # keys and the screen are handled in between
             else:
                 self._finish_load()
         except RuntimeError:
