@@ -85,6 +85,7 @@ class NoteEditor(wx.Dialog):
         self.Bind(wx.EVT_MENU, self._on_menu)
         self.Bind(wx.EVT_CLOSE, self.on_close)
         self.Bind(wx.EVT_CHAR_HOOK, self.on_key)
+        self.Bind(wx.EVT_ACTIVATE, self.on_activate)
 
         minutes = ctx.settings["autosave_minutes"]
         if minutes:
@@ -233,6 +234,28 @@ class NoteEditor(wx.Dialog):
                 self.text.SetFocus()
         except RuntimeError:
             pass
+
+    def on_activate(self, event):
+        """Back from another program: the keyboard goes back into this window."""
+        if event.GetActive() and not self._closed:
+            wx.CallAfter(self.restore_focus)
+        event.Skip()
+
+    def restore_focus(self):
+        """Put the keyboard focus back in the text box (or on the window while loading),
+        unless it is already somewhere in this window."""
+        if self._closed:
+            return
+        try:
+            focus = wx.Window.FindFocus()
+            if focus is not None and focus.GetTopLevelParent() is self:
+                return
+            if self.loading:
+                self.SetFocus()
+            else:
+                self.text.SetFocus()
+        except RuntimeError:
+            pass      # the window was closed meanwhile
 
     def _after_loaded(self):
         """Put the caret in the right place and give the text box the focus."""

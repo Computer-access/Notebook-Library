@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.1
+
+### Fixed
+* **Keyboard focus after switching programs.** With a note open, coming back to Notebook
+  Library from another program (taskbar, Alt+Tab) could leave the keyboard focus nowhere:
+  Windows activated the main window, which is disabled while the note is open. Now the open
+  note (or dialog) comes to the front and the keyboard goes back into the text box.
+
 ## 2.1.0
 
 ### New

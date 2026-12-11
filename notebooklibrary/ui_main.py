@@ -473,9 +473,26 @@ class MainFrame(wx.Frame):
 
     def on_activate(self, event):
         """Coming back from Notepad or Explorer: the selected note may have changed."""
-        if event.GetActive() and not self._closing and self._modal_depth == 0:
-            self._schedule_details()
+        if event.GetActive() and not self._closing:
+            if not self.IsEnabled():
+                # A note or dialog is open over this window, but Windows (taskbar, another
+                # program) activated this disabled window: nothing had the keyboard focus.
+                wx.CallAfter(self._activate_open_dialog)
+            elif self._modal_depth == 0:
+                self._schedule_details()
         event.Skip()
+
+    def _activate_open_dialog(self):
+        """Give the activation and the keyboard focus to the dialog that is open on top."""
+        if self._closing:
+            return
+        for win in reversed(wx.GetTopLevelWindows()):
+            if win is not self and isinstance(win, wx.Dialog) and win.IsShown() and win.IsEnabled():
+                win.Raise()
+                restore = getattr(win, "restore_focus", None)
+                if restore:
+                    restore()
+                return
 
     def on_rename(self, event=None):
         key = self._key()
