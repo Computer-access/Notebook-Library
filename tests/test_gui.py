@@ -88,7 +88,10 @@ class NoteWindowTests(unittest.TestCase):
     def _open(self, nb, title, **kw):
         ed = self.frame.open_note(nb, title, **kw)
         self.assertIsNotNone(ed)
-        self.assertTrue(_pump(lambda: not ed.loading))
+        t0 = time.time()
+        loaded = _pump(lambda: not ed.loading, 120)
+        self.assertTrue(loaded, f"still loading after {time.time() - t0:.0f} s: "
+                        f"{getattr(ed, '_done_chars', 0)} of {getattr(ed, '_total', 0)} characters in")
         return ed
 
     def test_note_is_its_own_window_and_main_stays_enabled(self):
@@ -158,6 +161,7 @@ class NoteWindowTests(unittest.TestCase):
         t0 = time.time()
         ed = self._open("Work", "Big")
         self.assertLess(time.time() - t0, 60)
+        self.assertFalse(ed.text.CanUndo())          # Ctrl+Z cannot take the loaded text away
         ed.find_opts.update(query="number 59999", case=False, word=False, regex=False)
         self.assertTrue(ed._find(False))
         a, b = ed._selection()

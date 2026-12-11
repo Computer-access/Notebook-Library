@@ -16,7 +16,9 @@
 
 ### Faster
 * **Big notes open and save much faster.** Reading and writing RTF notes is 3 to 5 times
-  faster. Going to a line, bookmarks and "line N" are instant in very long notes.
+  faster. Going to a line, bookmarks and "line N" are instant in very long notes. While a big
+  note is put into the window, the window no longer scrolls and redraws after every piece.
+* **Control+Z right after opening a big note** no longer removes part of the note.
 * **Find in a note** builds a list of matches once, so F3, Shift+F3, "match N of M", Count
   matches and List all matches are instant even with hundreds of thousands of matches. Earlier,
   numbering stopped above about 3 million characters; now it works for any size.

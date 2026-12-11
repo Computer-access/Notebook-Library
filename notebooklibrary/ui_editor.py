@@ -15,6 +15,7 @@ Made for reading and searching long notes with a screen reader:
     dialog that locks the main window. Going to another program and back never leaves a
     window disabled or hidden, the main window stays usable, and several notes can be open.
 """
+import sys
 import threading
 import time
 from types import SimpleNamespace
@@ -29,6 +30,18 @@ from .storage import LARGE_NOTE_BYTES, StorageError
 from .ui_dialogs import FindDialog
 
 CHUNK_CHARS = 400000          # how much text is put into the (hidden) box in one step
+UNDO_LIMIT = 100              # the rich edit box's own default number of undo steps
+
+
+def _set_undo_limit(ctrl, steps):
+    """EM_SETUNDOLIMIT on the Windows rich edit box (0 also empties the undo history)."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        ctypes.windll.user32.SendMessageW(ctrl.GetHandle(), 0x0400 + 82, steps, 0)
+    except (AttributeError, OSError):
+        pass
 INDEX_NOTICE_CHARS = 2000000  # searching a note bigger than this says "searching" first
 
 
@@ -206,6 +219,11 @@ class NoteEditor(wx.Frame):
         self._done_chars = 0
         self._next_milestone = 25
         self.text.ChangeValue("")
+        # Frozen, the box neither draws nor scrolls to the end after every piece (AppendText
+        # does that otherwise, and it makes the rich edit box lay out the whole text each time).
+        # No undo is recorded while it is filled: Ctrl+Z must never take the loaded text away.
+        self.text.Freeze()
+        _set_undo_limit(self.text, 0)
         wx.CallLater(1, self._feed)
 
     def _feed(self):
@@ -239,6 +257,9 @@ class NoteEditor(wx.Frame):
         Nothing here reads the text back from the box (that is slow for big notes):
         the text and its position tables were prepared in the background thread."""
         self.loading = False
+        if self.text.IsFrozen():
+            self.text.Thaw()
+        _set_undo_limit(self.text, UNDO_LIMIT)
         self._pm = self._ready_pm
         self._ready_pm = None
         self.modified = False
