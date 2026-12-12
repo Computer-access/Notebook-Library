@@ -5,7 +5,7 @@ import json
 import os
 
 APP_NAME = "Notebook Library"
-APP_VERSION = "2.2.0"
+APP_VERSION = "2.5.0"
 OLD_APP_FOLDERS = ("NoteKosha", "NoteDiary")   # names used before; their notes and settings are picked up
 
 SOUND_KEYS = [
