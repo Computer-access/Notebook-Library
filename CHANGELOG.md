@@ -1,5 +1,58 @@
 # Changelog
 
+## 2.2.0
+
+### Fixed
+* **The program no longer hangs with Kannada, Hindi and other Indian-language notes.** The
+  Windows text box looked for a font for every run of Indian letters by itself, which with a
+  long note took minutes and made the window stop answering (it could not be focused or even
+  closed, often after switching to other programs and back, when the window is drawn again).
+  The text box now uses Nirmala UI, which has Latin and every Indian script, and that search
+  is off: a note of 2.6 million Kannada characters now opens in about half a second instead
+  of more than two minutes.
+* **No more hidden message boxes.** An error that came while another program was in front
+  (an autosave that failed, a note or a search that finished in the background) opened a
+  message box that Windows kept hidden behind that program, while it locked the note window:
+  the note could not be focused or closed. Such a message now waits until you come back to
+  Notebook Library (the taskbar button flashes meanwhile), and Alt+Tab or the taskbar brings
+  an open question forward. An autosave that keeps failing says so once, not every few
+  minutes, and two autosaves can no longer pile up behind each other.
+* If the window ever stops answering for 15 seconds, the program writes to error.log where it
+  was, so the cause can be found.
+
+### Changed
+* **Each note opens in its own window.** Before, an open note locked the main window, and
+  after going to another program and back the note could be hidden behind the main window or
+  the main window could stay disabled. Now a note is a normal window with its own place on the
+  taskbar and in Alt+Tab, the main window stays free, and several notes can be open at once.
+  Opening a note that is already open brings its window to the front. A note that is open
+  can't be renamed, moved or deleted until it is closed, and Restore from backup asks you to
+  close open notes first. Closing the program closes every open note (unsaved changes are
+  asked about one by one, and Cancel keeps the program open).
+* **Quick note (Control+Q, Control+Alt+N) with today's note open** adds the line at the end of
+  the open note and saves it, instead of writing the file behind the editor's back.
+
+### Faster
+* **Big notes open and save much faster.** Reading and writing RTF notes is 3 to 5 times
+  faster. Going to a line, bookmarks and "line N" are instant in very long notes. While a big
+  note is put into the window, the window no longer scrolls and redraws after every piece.
+* **Control+Z right after opening a big note** no longer removes part of the note.
+* **Find in a note** builds a list of matches once, so F3, Shift+F3, "match N of M", Count
+  matches and List all matches are instant even with hundreds of thousands of matches. Earlier,
+  numbering stopped above about 3 million characters; now it works for any size.
+* **Find notes** keeps recently read notes in memory (up to about 48 million characters), so a
+  second search over the same notes is much quicker. A change to a note is always seen.
+
+### New in Find notes (Control+F in the main window)
+* **Notebooks:** all notebooks, or only the selected one.
+* **Match case, Whole word only, Regular expression.** Whole word works for Kannada and Hindi
+  too (ಮನೆ does not match ಮನೆಯಲ್ಲಿ).
+* Each result says **how many times** the word is in that note, and the total is spoken.
+* The opened note starts with the same search, so F3 goes on to the next match.
+* A new search cancels the one still running, and a wrong regular expression is reported
+  instead of searching.
+
+
 ## 2.1.1
 
 ### Fixed

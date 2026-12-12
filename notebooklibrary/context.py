@@ -15,6 +15,7 @@ DATE_FORMATS = {"iso": "%Y-%m-%d", "dmy": "%d-%m-%Y", "long": "%d %b %Y"}
 class AppContext:
     def __init__(self):
         self.settings = Settings()
+        self.editors = {}          # (notebook, title) -> the open note window
         i18n.set_language(self.settings["language"])
         self.speaker = Speaker()
         self.sounds = SoundPlayer(self.settings)
@@ -35,6 +36,19 @@ class AppContext:
         """'txt' or 'rtf': the kind of file new notes are saved as."""
         self.settings["note_format"] = fmt
         self.storage.note_format = fmt
+
+    # ----- open notes -----
+    def open_editor(self, nb, title):
+        """The window of a note that is open, or None."""
+        ed = self.editors.get((nb, title))
+        if ed is None:
+            for (n, t), win in self.editors.items():
+                if n.casefold() == nb.casefold() and t.casefold() == title.casefold():
+                    return win
+        return ed
+
+    def notebook_has_open_notes(self, nb):
+        return any(n.casefold() == nb.casefold() for (n, _t) in self.editors)
 
     # ----- output -----
     def say(self, text, interrupt=True):

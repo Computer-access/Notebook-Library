@@ -62,7 +62,7 @@ class I18nTests(unittest.TestCase):
             "editor_bookmarks": "mn_bm_toggle mn_bm_next mn_bm_prev mn_bm_list".split(),
             "editor_go": "mn_prev_note mn_next_note".split(),
             "editor_view": "mn_reading mn_where".split(),
-            "search": "search_for search_in btn_search search_results btn_open btn_close".split(),
+            "search": "search_for btn_clear_history search_in search_scope search_case search_word search_regex btn_search search_results btn_open btn_close".split(),
             "trash": "trash_label btn_restore btn_delete_forever btn_empty_trash btn_close".split(),
             "general": "set_language set_folder btn_browse set_daily_notebook set_date_format set_time24 set_open_today set_hotkey".split(),
             "notes": "set_sort set_confirm_delete set_cursor_end set_remember set_quick_stamp set_reading_default set_autosave set_font_size".split(),

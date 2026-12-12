@@ -219,6 +219,31 @@ STRINGS = {
     "msg_results_one": ("1 result found.", "1 परिणाम मिला।", "1 ಫಲಿತಾಂಶ ಸಿಕ್ಕಿದೆ."),
     "msg_results_many": ("{0} results found.", "{0} परिणाम मिले।", "{0} ಫಲಿತಾಂಶಗಳು ಸಿಕ್ಕಿವೆ."),
     "msg_results_none": ("No results found.", "कोई परिणाम नहीं मिला।", "ಯಾವುದೇ ಫಲಿತಾಂಶ ಸಿಗಲಿಲ್ಲ."),
+    "search_scope": ("&Notebooks:", "नोटबुक (&N):", "ನೋಟ್‌ಬುಕ್‌ಗಳು (&N):"),
+    "search_all_notebooks": ("All notebooks", "सभी नोटबुक", "ಎಲ್ಲಾ ನೋಟ್‌ಬುಕ್‌ಗಳು"),
+    "search_one_notebook": ("Only {0}", "केवल {0}", "{0} ಮಾತ್ರ"),
+    "search_case": ("Match c&ase", "अक्षर का रूप मिलाएँ (&A)", "ಅಕ್ಷರ ರೂಪ ಹೊಂದಿಸಿ (&A)"),
+    "search_word": ("&Whole word only", "केवल पूरा शब्द (&W)", "ಪೂರ್ಣ ಪದ ಮಾತ್ರ (&W)"),
+    "search_regex": ("Regular &expression", "रेगुलर एक्सप्रेशन (&E)", "ರೆಗ್ಯುಲರ್ ಎಕ್ಸ್‌ಪ್ರೆಶನ್ (&E)"),
+    "search_one_match": ("1 match", "1 बार", "1 ಬಾರಿ"),
+    "search_matches": ("{0} matches", "{0} बार", "{0} ಬಾರಿ"),
+    "msg_results_total": ("{0} matches in all.", "कुल {0} बार मिला।", "ಒಟ್ಟು {0} ಬಾರಿ ಸಿಕ್ಕಿದೆ."),
+    "msg_close_note_first": (
+        "This note, or a note in this notebook, is open in a window. Close it first.",
+        "यह नोट, या इस नोटबुक का कोई नोट, एक विंडो में खुला है। पहले उसे बंद करें।",
+        "ಈ ಟಿಪ್ಪಣಿ ಅಥವಾ ಈ ನೋಟ್‌ಬುಕ್‌ನ ಒಂದು ಟಿಪ್ಪಣಿ ವಿಂಡೋದಲ್ಲಿ ತೆರೆದಿದೆ. ಮೊದಲು ಅದನ್ನು ಮುಚ್ಚಿ."),
+    "msg_close_notes_first": (
+        "Close all open notes first.",
+        "पहले सभी खुले नोट बंद करें।",
+        "ಮೊದಲು ತೆರೆದಿರುವ ಎಲ್ಲಾ ಟಿಪ್ಪಣಿಗಳನ್ನು ಮುಚ್ಚಿ."),
+    "msg_note_busy": (
+        "Today's note is still loading. Try again in a moment.",
+        "आज का नोट अभी खुल रहा है। थोड़ी देर बाद फिर से कोशिश करें।",
+        "ಇಂದಿನ ಟಿಪ್ಪಣಿ ಇನ್ನೂ ತೆರೆಯುತ್ತಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."),
+    "msg_quick_added_open": (
+        "Added to today's note, which is open.",
+        "आज के नोट में जोड़ दिया गया, जो खुला है।",
+        "ತೆರೆದಿರುವ ಇಂದಿನ ಟಿಪ್ಪಣಿಗೆ ಸೇರಿಸಲಾಗಿದೆ."),
 
     # ---------------- trash ----------------
     "trash_title": ("Deleted notes (Trash)", "हटाए गए नोट (कचरा)", "ಅಳಿಸಿದ ಟಿಪ್ಪಣಿಗಳು (ಕಸದ ಬುಟ್ಟಿ)"),
@@ -445,7 +470,8 @@ STRINGS = {
         "Control+R switches reading mode. In reading mode nothing can be typed by accident.\n"
         "Control+Page Down opens the next note in the notebook and Control+Page Up the previous one. For daily notes named by date, this is tomorrow and yesterday.\n\n"
         "FINDING NOTES\n"
-        "Press Control+F in the main window. Type a word and press Enter. Use Down to listen to the results and Enter to open one.\n\n"
+        "Press Control+F in the main window. Type a word and press Enter. Use Down to listen to the results and Enter to open one. Each result says how many times the word is in that note. You can search all notebooks or only the selected one, and use Match case, Whole word and Regular expression. The note opens with the same search ready, so F3 goes to the next match.\n"
+        "Each note opens in its own window, with its own place on the taskbar and in Alt+Tab. The main window stays free, so you can open more notes, and going to another program and back never hides or locks the note.\n\n"
         "DELETED NOTES\n"
         "Deleted notes go to the Trash and are not lost. Press Control+Shift+D to see them and bring them back.\n\n"
         "BACKUP\n"
@@ -483,7 +509,8 @@ STRINGS = {
         "Control+R पढ़ने की स्थिति चालू-बंद करता है। इस स्थिति में गलती से कुछ टाइप नहीं हो सकता।\n"
         "Control+Page Down नोटबुक का अगला नोट खोलता है और Control+Page Up पिछला। तारीख़ के नाम वाले रोज़ के नोट में यह कल और बीता हुआ कल है।\n\n"
         "नोट खोजना\n"
-        "मुख्य विंडो में Control+F दबाएँ। कोई शब्द लिखें और Enter दबाएँ। परिणाम सुनने के लिए नीचे तीर और खोलने के लिए Enter दबाएँ।\n\n"
+        "मुख्य विंडो में Control+F दबाएँ। कोई शब्द लिखें और Enter दबाएँ। परिणाम सुनने के लिए नीचे तीर और खोलने के लिए Enter दबाएँ। हर परिणाम बताता है कि वह शब्द उस नोट में कितनी बार है। आप सभी नोटबुक में या केवल चुनी हुई नोटबुक में खोज सकते हैं, और अक्षर का रूप मिलाएँ, केवल पूरा शब्द और रेगुलर एक्सप्रेशन चुन सकते हैं। नोट उसी खोज के साथ खुलता है, इसलिए F3 अगले मिलान पर जाता है।\n"
+        "हर नोट अपनी अलग विंडो में खुलता है, टास्कबार और Alt+Tab में अपनी जगह के साथ। मुख्य विंडो खुली रहती है, इसलिए आप और नोट खोल सकते हैं, और किसी दूसरे प्रोग्राम में जाकर लौटने पर नोट न छिपता है न अटकता है।\n\n"
         "हटाए गए नोट\n"
         "हटाए गए नोट कचरे में जाते हैं, खोते नहीं। उन्हें देखने और वापस लाने के लिए Control+Shift+D दबाएँ।\n\n"
         "बैकअप\n"
@@ -521,7 +548,8 @@ STRINGS = {
         "Control+R ಓದುವ ಮೋಡ್ ಆನ್-ಆಫ್ ಮಾಡುತ್ತದೆ. ಈ ಮೋಡ್‌ನಲ್ಲಿ ತಪ್ಪಿ ಏನೂ ಟೈಪ್ ಆಗುವುದಿಲ್ಲ.\n"
         "Control+Page Down ನೋಟ್‌ಬುಕ್‌ನ ಮುಂದಿನ ಟಿಪ್ಪಣಿಯನ್ನು ತೆರೆಯುತ್ತದೆ, Control+Page Up ಹಿಂದಿನದನ್ನು. ದಿನಾಂಕದ ಹೆಸರಿನ ದಿನನಿತ್ಯದ ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ ಇದು ನಾಳೆ ಮತ್ತು ನಿನ್ನೆ.\n\n"
         "ಟಿಪ್ಪಣಿಗಳನ್ನು ಹುಡುಕುವುದು\n"
-        "ಮುಖ್ಯ ವಿಂಡೋದಲ್ಲಿ Control+F ಒತ್ತಿ. ಒಂದು ಪದ ಟೈಪ್ ಮಾಡಿ Enter ಒತ್ತಿ. ಫಲಿತಾಂಶಗಳನ್ನು ಕೇಳಲು ಕೆಳಗಿನ ಬಾಣ, ತೆರೆಯಲು Enter ಒತ್ತಿ.\n\n"
+        "ಮುಖ್ಯ ವಿಂಡೋದಲ್ಲಿ Control+F ಒತ್ತಿ. ಒಂದು ಪದ ಟೈಪ್ ಮಾಡಿ Enter ಒತ್ತಿ. ಫಲಿತಾಂಶಗಳನ್ನು ಕೇಳಲು ಕೆಳಗಿನ ಬಾಣ, ತೆರೆಯಲು Enter ಒತ್ತಿ. ಪ್ರತಿ ಫಲಿತಾಂಶವೂ ಆ ಪದ ಆ ಟಿಪ್ಪಣಿಯಲ್ಲಿ ಎಷ್ಟು ಬಾರಿ ಇದೆ ಎಂದು ಹೇಳುತ್ತದೆ. ಎಲ್ಲ ನೋಟ್‌ಬುಕ್‌ಗಳಲ್ಲಿ ಅಥವಾ ಆಯ್ದ ನೋಟ್‌ಬುಕ್‌ನಲ್ಲಿ ಮಾತ್ರ ಹುಡುಕಬಹುದು, ಮತ್ತು ಅಕ್ಷರ ರೂಪ ಹೊಂದಿಸಿ, ಪೂರ್ಣ ಪದ ಮಾತ್ರ, ರೆಗ್ಯುಲರ್ ಎಕ್ಸ್‌ಪ್ರೆಶನ್ ಆಯ್ಕೆಗಳನ್ನು ಬಳಸಬಹುದು. ಟಿಪ್ಪಣಿ ಅದೇ ಹುಡುಕಾಟದೊಂದಿಗೆ ತೆರೆಯುತ್ತದೆ, ಆದ್ದರಿಂದ F3 ಮುಂದಿನ ಹೊಂದಾಣಿಕೆಗೆ ಹೋಗುತ್ತದೆ.\n"
+        "ಪ್ರತಿ ಟಿಪ್ಪಣಿ ತನ್ನದೇ ವಿಂಡೋದಲ್ಲಿ ತೆರೆಯುತ್ತದೆ, ಟಾಸ್ಕ್‌ಬಾರ್ ಮತ್ತು Alt+Tab ನಲ್ಲಿ ತನ್ನದೇ ಸ್ಥಾನದೊಂದಿಗೆ. ಮುಖ್ಯ ವಿಂಡೋ ಮುಕ್ತವಾಗಿರುತ್ತದೆ, ಆದ್ದರಿಂದ ಇನ್ನಷ್ಟು ಟಿಪ್ಪಣಿಗಳನ್ನು ತೆರೆಯಬಹುದು, ಮತ್ತು ಬೇರೆ ಪ್ರೋಗ್ರಾಂಗೆ ಹೋಗಿ ಬಂದಾಗ ಟಿಪ್ಪಣಿ ಮರೆಯಾಗುವುದೂ ಇಲ್ಲ, ಸಿಲುಕುವುದೂ ಇಲ್ಲ.\n\n"
         "ಅಳಿಸಿದ ಟಿಪ್ಪಣಿಗಳು\n"
         "ಅಳಿಸಿದ ಟಿಪ್ಪಣಿಗಳು ಕಸದ ಬುಟ್ಟಿಗೆ ಹೋಗುತ್ತವೆ, ಕಳೆದುಹೋಗುವುದಿಲ್ಲ. ಅವನ್ನು ನೋಡಲು ಮತ್ತು ಮರಳಿ ತರಲು Control+Shift+D ಒತ್ತಿ.\n\n"
         "ಬ್ಯಾಕಪ್\n"

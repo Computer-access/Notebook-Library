@@ -1,11 +1,57 @@
 # -*- coding: utf-8 -*-
 """Small helpers shared by all windows. Every button text is translated."""
+import sys
+
 import wx
 
 from . import i18n
 from .config import APP_NAME
 from .i18n import T
 from .storage import INVALID_CHARS, StorageError
+
+
+IMF_AUTOFONT = 0x0002
+_EM_SETLANGOPTIONS = 0x0400 + 120
+_EM_GETLANGOPTIONS = 0x0400 + 121
+_INDIC_FONT = None
+
+
+def _indic_font_name():
+    """Nirmala UI has Latin and every Indian script (Windows 8.1 and later)."""
+    global _INDIC_FONT
+    if _INDIC_FONT is None:
+        try:
+            _INDIC_FONT = "Nirmala UI" if wx.FontEnumerator.IsValidFacename("Nirmala UI") else ""
+        except Exception:
+            _INDIC_FONT = ""
+    return _INDIC_FONT
+
+
+def fast_rich_text(ctrl, point_size=None):
+    """Make a Windows rich edit box quick with Kannada, Hindi and other Indian scripts.
+
+    By default the box looks for a font for every run of Indian letters by itself
+    ("auto font"). For a long Kannada note that took minutes (2.6 million characters:
+    51 seconds to put in, and the window hung again on every redraw); with one font that
+    has all the letters and auto font off it takes half a second. Call it before the text
+    is put in."""
+    font = ctrl.GetFont()
+    if point_size:
+        font.SetPointSize(point_size)
+    name = _indic_font_name()
+    if name:
+        font.SetFaceName(name)
+    ctrl.SetFont(font)
+    if not name or sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        send = ctypes.windll.user32.SendMessageW
+        hwnd = ctrl.GetHandle()
+        options = send(hwnd, _EM_GETLANGOPTIONS, 0, 0)
+        send(hwnd, _EM_SETLANGOPTIONS, 0, options & ~IMF_AUTOFONT)
+    except (AttributeError, OSError):
+        pass
 
 
 def error_text(exc):
@@ -18,11 +64,82 @@ def error_text(exc):
     return T("err_io", str(exc))
 
 
-def show_message(parent, text, title=None, icon=wx.ICON_INFORMATION):
+_waiting_messages = []
+
+
+def _app_is_active():
+    app = wx.GetApp()
+    try:
+        return app is None or bool(app.IsActive())
+    except Exception:
+        return True
+
+
+def _show_waiting_messages(event=None):
+    if event is not None:
+        event.Skip()
+        if not event.GetActive():
+            return
+    if _waiting_messages:
+        wx.CallAfter(_flush_waiting_messages)
+
+
+def _flush_waiting_messages():
+    while _waiting_messages and _app_is_active():
+        parent, text, title, icon = _waiting_messages.pop(0)
+        try:
+            if parent is not None and not parent:      # the window was closed meanwhile
+                parent = None
+        except RuntimeError:
+            parent = None
+        _show_now(parent, text, title, icon)
+
+
+def _show_now(parent, text, title, icon):
     dlg = wx.MessageDialog(parent, text, title or APP_NAME, wx.OK | icon)
     dlg.SetOKLabel(T("ok"))
     dlg.ShowModal()
     dlg.Destroy()
+
+
+def show_message(parent, text, title=None, icon=wx.ICON_INFORMATION):
+    """Show a message. If another program is in front (an autosave or a search that
+    finished in the background), Windows would leave the box hidden behind that program
+    while it locks this window, so nothing here could be focused or closed. The message
+    then waits and is shown as soon as the person comes back to this program; meanwhile
+    the taskbar button flashes."""
+    if _app_is_active():
+        _show_now(parent, text, title, icon)
+        return
+    item = (parent, text, title, icon)
+    if any(w[0] is parent and w[1] == text for w in _waiting_messages):
+        return
+    _waiting_messages.append(item)
+    app = wx.GetApp()
+    if app is not None and not getattr(app, "_waiting_bound", False):
+        app.Bind(wx.EVT_ACTIVATE_APP, _show_waiting_messages)
+        app._waiting_bound = True
+    try:
+        top = parent.GetTopLevelParent() if parent is not None else None
+        if top:
+            top.RequestUserAttention()
+    except RuntimeError:
+        pass
+
+
+def raise_open_dialog(owner):
+    """Give the activation and the keyboard focus to a dialog that is open over `owner`.
+    Windows can activate the locked window itself (taskbar, Alt+Tab); then nothing has
+    the keyboard focus and the dialog may stay behind another program."""
+    for win in reversed(wx.GetTopLevelWindows()):
+        if (win is not owner and isinstance(win, wx.Dialog) and win.IsShown()
+                and win.IsEnabled()):
+            win.Raise()
+            restore = getattr(win, "restore_focus", None)
+            if restore:
+                restore()
+            return True
+    return False
 
 
 def show_error(parent, text):
@@ -135,8 +252,9 @@ class TextViewer(wx.Dialog):
         super().__init__(parent, title=title, size=(680, 520),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER | wx.MAXIMIZE_BOX)
         label = wx.StaticText(self, label=title)
-        self.text = wx.TextCtrl(self, value=text,
-                                style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
+        self.text = wx.TextCtrl(self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
+        fast_rich_text(self.text)
+        self.text.ChangeValue(text)
         close = wx.Button(self, wx.ID_CANCEL, T("close"))
         close.SetDefault()
         sizer = wx.BoxSizer(wx.VERTICAL)

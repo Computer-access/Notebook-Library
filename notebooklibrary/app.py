@@ -36,6 +36,41 @@ def _focus_existing_window():
         pass
 
 
+HANG_SECONDS = 15
+
+
+def start_hang_watch(app, log_path):
+    """When the window stops answering for HANG_SECONDS, write to the log where every part
+    of the program was at that moment, so the cause of a hang can be found and fixed."""
+    import faulthandler
+    import threading
+    state = {"beat": time.monotonic(), "written": False}
+    timer = wx.Timer(app)
+    app.Bind(wx.EVT_TIMER, lambda e: state.update(beat=time.monotonic()), timer)
+    timer.Start(1000)
+    app.hang_timer = timer
+
+    def watch():
+        while True:
+            time.sleep(3)
+            stalled = time.monotonic() - state["beat"]
+            if stalled < 5:
+                state["written"] = False
+            elif stalled > HANG_SECONDS and not state["written"]:
+                state["written"] = True
+                try:
+                    with open(log_path, "a", encoding="utf-8") as f:
+                        f.write("\n%s The window did not answer for %d seconds. Where each part "
+                                "of the program was:\n" % (time.strftime("%Y-%m-%d %H:%M:%S"),
+                                                             stalled))
+                        f.flush()
+                        faulthandler.dump_traceback(f, all_threads=True)
+                except (OSError, ValueError):
+                    pass
+
+    threading.Thread(target=watch, name="hang-watch", daemon=True).start()
+
+
 class NotebookLibraryApp(wx.App):
     start_minimized = False
 
@@ -52,6 +87,7 @@ class NotebookLibraryApp(wx.App):
         self.frame = MainFrame(self.ctx)
         self.SetTopWindow(self.frame)
         self.frame.Show()
+        start_hang_watch(self, os.path.join(settings_dir(), "error.log"))
         if self.start_minimized:
             self.frame.Iconize(True)
         elif self.ctx.settings["open_today_on_start"]:

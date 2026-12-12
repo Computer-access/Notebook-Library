@@ -6,6 +6,7 @@ from datetime import datetime
 import wx
 
 from . import i18n
+from . import search_tools as S
 from . import ui_common as C
 from .config import SOUND_KEYS
 from .i18n import T
@@ -261,17 +262,27 @@ HISTORY_SIZE = 25
 
 
 class SearchDialog(wx.Dialog):
+    """Search the titles and text of all notes.
+
+    In Tab order: Search for (with the search history), Clear history, Search in (titles and
+    text / titles / text), Notebooks (all / only the selected one), Match case, Whole word
+    only, Regular expression, Search, the results, Open, Close.
+    The search runs in a background thread; a new search or closing the window stops it.
+    Each result says how many times the text was found in that note."""
     WHERE = ["both", "titles", "text"]
 
-    def __init__(self, parent, ctx):
-        super().__init__(parent, title=T("search_title"), size=(680, 500),
+    def __init__(self, parent, ctx, notebook=None):
+        super().__init__(parent, title=T("search_title"), size=(700, 560),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.ctx = ctx
+        self.notebook = notebook
         self.results = []
         self.chosen = None
         self.query = ""
+        self._opts = {}
         self._closed = False
         self._busy = False
+        self._generation = 0
 
         label_q = wx.StaticText(self, label=T("search_for"))
         # an edit box with the earlier searches: Up / Down arrow or Alt+Down to pick one
@@ -282,6 +293,15 @@ class SearchDialog(wx.Dialog):
         label_w = wx.StaticText(self, label=T("search_in"))
         self.where = wx.Choice(self, choices=[T("search_both"), T("search_titles"), T("search_text")])
         self.where.SetSelection(0)
+        label_s = wx.StaticText(self, label=T("search_scope"))
+        scopes = [T("search_all_notebooks")]
+        if notebook:
+            scopes.append(T("search_one_notebook", notebook))
+        self.scope = wx.Choice(self, choices=scopes)
+        self.scope.SetSelection(0)
+        self.case = wx.CheckBox(self, label=T("search_case"))
+        self.word = wx.CheckBox(self, label=T("search_word"))
+        self.regex = wx.CheckBox(self, label=T("search_regex"))
         self.btn_search = wx.Button(self, label=T("btn_search"))
         label_r = wx.StaticText(self, label=T("search_results"))
         self.list = wx.ListBox(self, style=wx.LB_SINGLE)
@@ -293,8 +313,17 @@ class SearchDialog(wx.Dialog):
         sizer.Add(label_q, 0, wx.LEFT | wx.TOP, 8)
         sizer.Add(self.q, 0, wx.ALL | wx.EXPAND, 8)
         sizer.Add(self.btn_clear, 0, wx.LEFT | wx.BOTTOM, 8)
-        sizer.Add(label_w, 0, wx.LEFT, 8)
-        sizer.Add(self.where, 0, wx.ALL | wx.EXPAND, 8)
+        grid = wx.FlexGridSizer(2, 2, 6, 8)
+        grid.AddGrowableCol(1)
+        grid.Add(label_w, 0, wx.ALIGN_CENTER_VERTICAL)
+        grid.Add(self.where, 1, wx.EXPAND)
+        grid.Add(label_s, 0, wx.ALIGN_CENTER_VERTICAL)
+        grid.Add(self.scope, 1, wx.EXPAND)
+        sizer.Add(grid, 0, wx.LEFT | wx.RIGHT | wx.EXPAND, 8)
+        checks = wx.BoxSizer(wx.HORIZONTAL)
+        for box in (self.case, self.word, self.regex):
+            checks.Add(box, 0, wx.ALL, 6)
+        sizer.Add(checks, 0, wx.LEFT, 4)
         sizer.Add(self.btn_search, 0, wx.LEFT | wx.BOTTOM, 8)
         sizer.Add(label_r, 0, wx.LEFT, 8)
         sizer.Add(self.list, 1, wx.ALL | wx.EXPAND, 8)
@@ -308,6 +337,7 @@ class SearchDialog(wx.Dialog):
         self.btn_open.Bind(wx.EVT_BUTTON, self.on_open)
         self.list.Bind(wx.EVT_LISTBOX_DCLICK, self.on_open)
         self.Bind(wx.EVT_WINDOW_DESTROY, self._on_destroy)
+        self.Bind(wx.EVT_CLOSE, self._on_close)
         self.q.SetFocus()
 
     def _on_destroy(self, event):
@@ -315,29 +345,57 @@ class SearchDialog(wx.Dialog):
             self._closed = True
         event.Skip()
 
+    def _on_close(self, event):
+        self._closed = True            # a running search stops
+        event.Skip()
+
+    def find_options(self):
+        """What to find in the opened note: the same text with the same options."""
+        if not self._opts:
+            return None
+        return dict(self._opts)
+
     def do_search(self):
-        """Search in a background thread so big notes cannot freeze the window."""
-        if self._busy:
-            return
-        query = self.q.GetValue().strip()
-        if not query:
+        """Search in a background thread so big notes cannot freeze the window. Starting a
+        new search while one is running stops the old one."""
+        query = self.q.GetValue()
+        if not query.strip():
             self.ctx.say(T("msg_type_search"))
             self.q.SetFocus()
             return
+        regex = self.regex.GetValue()
+        if not regex:
+            query = query.strip()
+        opts = {"query": query, "case": self.case.GetValue(), "word": self.word.GetValue(),
+                "regex": regex}
+        try:
+            S.build_pattern(query, opts["case"], opts["word"], regex)
+        except S.PatternError:
+            self.ctx.play("error")
+            self.ctx.say(T("msg_bad_pattern"))
+            self.q.SetFocus()
+            return
         self.query = query
+        self._opts = opts
         self._remember(query)
         where = self.WHERE[max(0, self.where.GetSelection())]
+        notebook = self.notebook if self.scope.GetSelection() == 1 else None
+        self._generation += 1
+        generation = self._generation
         self._busy = True
-        self.btn_search.Enable(False)
         self.ctx.say(T("msg_searching"))
+
+        def stop():
+            return self._closed or generation != self._generation
 
         def work():
             try:
-                found = self.ctx.storage.search(query, where, cancelled=lambda: self._closed)
+                found = self.ctx.storage.search(query, where, cancelled=stop, case=opts["case"],
+                                                word=opts["word"], regex=regex, notebook=notebook)
                 error = None
-            except (StorageError, OSError) as exc:
+            except (StorageError, OSError, S.PatternError) as exc:
                 found, error = [], exc
-            wx.CallAfter(self._show_results, found, error)
+            wx.CallAfter(self._show_results, generation, found, error)
 
         threading.Thread(target=work, daemon=True).start()
 
@@ -367,29 +425,37 @@ class SearchDialog(wx.Dialog):
         self.ctx.say(T("msg_history_cleared"))
         self.q.SetFocus()
 
-    def _show_results(self, found, error):
-        if self._closed:
+    def _label(self, r):
+        line = "%s, %s" % (r.notebook, r.title)
+        if r.count:
+            line += " (%s)" % (T("search_one_match") if r.count == 1 else T("search_matches", r.count))
+        if r.snippet:
+            line += ": " + r.snippet
+        return line
+
+    def _show_results(self, generation, found, error):
+        if self._closed or generation != self._generation:
             return
         try:
             self._busy = False
-            self.btn_search.Enable(True)
             if error is not None:
                 self.ctx.play("error")
-                C.show_error(self, C.error_text(error))
+                if isinstance(error, S.PatternError):
+                    self.ctx.say(T("msg_bad_pattern"))
+                else:
+                    C.show_error(self, C.error_text(error))
                 return
             self.results = found
-            self.list.Clear()
-            for r in self.results:
-                line = "%s, %s" % (r.notebook, r.title)
-                if r.snippet:
-                    line += ": " + r.snippet
-                self.list.Append(line)
+            self.list.Set([self._label(r) for r in self.results])
             if self.results:
                 self.ctx.play("search_found")
                 self.list.SetSelection(0)
                 self.list.SetFocus()
                 count = len(self.results)
                 message = T("msg_results_one") if count == 1 else T("msg_results_many", count)
+                total = sum(r.count for r in self.results)
+                if total > 1:
+                    message += " " + T("msg_results_total", total)
                 wx.CallLater(400, self._say_later, message)
             else:
                 self.ctx.play("search_none")
@@ -408,6 +474,7 @@ class SearchDialog(wx.Dialog):
             self.ctx.say(T("msg_nothing_selected"))
             return
         self.chosen = self.results[index]
+        self._closed = True
         self.EndModal(wx.ID_OK)
 
 
