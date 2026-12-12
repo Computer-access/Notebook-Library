@@ -58,6 +58,11 @@ if errorlevel 1 goto :fail
 if not exist "dist\NotebookLibrary\NotebookLibrary.exe" goto :fail
 
 echo.
+echo Writing the manuals (English, Hindi, Kannada)...
+"%PY%" tools\make_manuals.py "dist\NotebookLibrary\manuals"
+if errorlevel 1 goto :fail
+
+echo.
 echo Build finished. The program is in dist\NotebookLibrary\NotebookLibrary.exe
 echo To make the installer, run build_installer.cmd
 if /i not "%~1"=="nopause" pause

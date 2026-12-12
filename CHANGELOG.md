@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.5.0
+
+### Installer
+* **You choose who it is for.** The installer asks on one page with plain radio buttons and
+  check boxes (easy with a screen reader): only for me (no administrator rights,
+  `%LOCALAPPDATA%\Programs\Notebook Library`) or everyone who uses the computer
+  (`Program Files`, needs an administrator account). Administrators are asked once by Windows
+  when the installer starts; standard users are not asked and install for themselves.
+* **Start menu folder** "Notebook Library" with the program, the manual in English, Hindi and
+  Kannada (web pages made from the program's own help and shortcut list, so they always match
+  the program), and Uninstall.
+* **An older copy is removed first**: one installed the other way (for me / for everyone) or in
+  another folder, and the Inno Setup version from before 2.1. Settings, Apps then shows Notebook
+  Library once. An update keeps the way it was installed, the desktop shortcut and starting with
+  Windows as they were.
+* The finish page starts the program without the installer's administrator rights.
+* Silent install for administrators: `/S` with `/ALLUSERS` or `/CURRENTUSER`, `/NODESKTOP`,
+  `/AUTOSTART` and `/D=folder`.
+* Every build now installs and uninstalls the installer both ways on Windows and checks the
+  files, the Start menu, Settings, Apps and that notes are never touched.
+
 ## 2.2.0
 
 ### Fixed

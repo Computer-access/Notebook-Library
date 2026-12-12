@@ -33,6 +33,10 @@ jobs:
         shell: cmd
         run: build_installer.cmd nopause
 
+      - name: Install and uninstall test
+        shell: pwsh
+        run: ./tools/test_installer.ps1
+
       - name: Upload the program
         uses: actions/upload-artifact@v4
         with:
