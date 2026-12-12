@@ -221,10 +221,6 @@ class NoteWindowTests(unittest.TestCase):
         self.assertEqual(dlg.find_options()["query"], "SECOND")
         dlg.Destroy()
 
-
-if __name__ == "__main__":
-    unittest.main()
-
     # A message box that opens while another program is in front stays hidden behind it
     # and locks the window, so it waits until the person comes back.
     def _patch(self, active):
@@ -270,3 +266,7 @@ if __name__ == "__main__":
             ed.storage.write_note = old
         ed.on_timer(None)
         self.assertFalse(ed.modified)
+
+
+if __name__ == "__main__":
+    unittest.main()
