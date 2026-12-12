@@ -60,8 +60,8 @@ VIAddVersionKey /LANG=0 "LegalCopyright" "${PUBLISHER}"
 
 Var AllUsers      ; 1 = everyone on this PC, 0 = only for me
 Var IsAdmin       ; 1 when the installer runs with administrator rights
-Var Desktop       ; 1 = desktop shortcut
-Var AutoStart     ; 1 = start with Windows
+Var WantDesktop       ; 1 = desktop shortcut
+Var WantAutoStart     ; 1 = start with Windows
 Var DefUser       ; default folders and the folders of copies already installed
 Var DefAll
 Var PrevUser
@@ -197,31 +197,31 @@ Function .onInit
     StrCpy $AllUsers 1
   ${EndIf}
   ; the desktop shortcut and starting with Windows as last time (desktop on for a new install)
-  StrCpy $Desktop 1
-  StrCpy $AutoStart 0
+  StrCpy $WantDesktop 1
+  StrCpy $WantAutoStart 0
   ${If} $PrevUser != ""
   ${OrIf} $PrevAll != ""
-    StrCpy $Desktop 0
+    StrCpy $WantDesktop 0
     SetShellVarContext current
     ${If} ${FileExists} "$DESKTOP\${APPNAME}.lnk"
-      StrCpy $Desktop 1
+      StrCpy $WantDesktop 1
     ${EndIf}
     SetShellVarContext all
     ${If} ${FileExists} "$DESKTOP\${APPNAME}.lnk"
-      StrCpy $Desktop 1
+      StrCpy $WantDesktop 1
     ${EndIf}
     SetShellVarContext current
   ${EndIf}
   ${If} $PrevUser != ""
     ReadRegStr $0 HKCU "${RUNKEY}" "${RUNVALUE}"
     ${If} $0 != ""
-      StrCpy $AutoStart 1
+      StrCpy $WantAutoStart 1
     ${EndIf}
   ${EndIf}
   ${If} $PrevAll != ""
     ReadRegStr $0 HKLM "${RUNKEY}" "${RUNVALUE}"
     ${If} $0 != ""
-      StrCpy $AutoStart 1
+      StrCpy $WantAutoStart 1
     ${EndIf}
   ${EndIf}
 
@@ -239,12 +239,12 @@ Function .onInit
   ClearErrors
   ${GetOptions} $R0 "/NODESKTOP" $0
   ${IfNot} ${Errors}
-    StrCpy $Desktop 0
+    StrCpy $WantDesktop 0
   ${EndIf}
   ClearErrors
   ${GetOptions} $R0 "/AUTOSTART" $0
   ${IfNot} ${Errors}
-    StrCpy $AutoStart 1
+    StrCpy $WantAutoStart 1
   ${EndIf}
 
   ${If} $AllUsers == 1
@@ -289,12 +289,12 @@ Function OptionsPage
   ${NSD_CreateCheckbox} 0 52u 100% 12u "$(SecDesktop)"
   Pop $CheckDesktop
   ${NSD_AddStyle} $CheckDesktop ${WS_GROUP}
-  ${If} $Desktop == 1
+  ${If} $WantDesktop == 1
     ${NSD_Check} $CheckDesktop
   ${EndIf}
   ${NSD_CreateCheckbox} 0 66u 100% 12u "$(SecStartup)"
   Pop $CheckStart
-  ${If} $AutoStart == 1
+  ${If} $WantAutoStart == 1
     ${NSD_Check} $CheckStart
   ${EndIf}
 
@@ -316,15 +316,15 @@ Function OptionsLeave
   ${EndIf}
   ${NSD_GetState} $CheckDesktop $0
   ${If} $0 == ${BST_CHECKED}
-    StrCpy $Desktop 1
+    StrCpy $WantDesktop 1
   ${Else}
-    StrCpy $Desktop 0
+    StrCpy $WantDesktop 0
   ${EndIf}
   ${NSD_GetState} $CheckStart $0
   ${If} $0 == ${BST_CHECKED}
-    StrCpy $AutoStart 1
+    StrCpy $WantAutoStart 1
   ${Else}
-    StrCpy $AutoStart 0
+    StrCpy $WantAutoStart 0
   ${EndIf}
   Call ChooseFolder
 FunctionEnd
@@ -462,12 +462,12 @@ Section "-Notebook Library" SecMain
   CreateShortcut "$SMPROGRAMS\${APPNAME}\$(LnkManualKn).lnk" "$INSTDIR\manuals\manual-kn.html"
   CreateShortcut "$SMPROGRAMS\${APPNAME}\$(LnkUninstall).lnk" "$INSTDIR\uninstall.exe"
 
-  ${If} $Desktop == 1
+  ${If} $WantDesktop == 1
     CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${EXENAME}"
   ${Else}
     Delete "$DESKTOP\${APPNAME}.lnk"
   ${EndIf}
-  ${If} $AutoStart == 1
+  ${If} $WantAutoStart == 1
     WriteRegStr SHCTX "${RUNKEY}" "${RUNVALUE}" '"$INSTDIR\${EXENAME}" --minimized'
   ${Else}
     DeleteRegValue SHCTX "${RUNKEY}" "${RUNVALUE}"
