@@ -517,13 +517,7 @@ class MainFrame(wx.Frame):
         """Give the activation and the keyboard focus to the dialog that is open on top."""
         if self._closing:
             return
-        for win in reversed(wx.GetTopLevelWindows()):
-            if win is not self and isinstance(win, wx.Dialog) and win.IsShown() and win.IsEnabled():
-                win.Raise()
-                restore = getattr(win, "restore_focus", None)
-                if restore:
-                    restore()
-                return
+        C.raise_open_dialog(self)
 
     def _is_open(self, key):
         """True (and the person is told) if the note, or a note of the notebook, is open in

@@ -64,11 +64,82 @@ def error_text(exc):
     return T("err_io", str(exc))
 
 
-def show_message(parent, text, title=None, icon=wx.ICON_INFORMATION):
+_waiting_messages = []
+
+
+def _app_is_active():
+    app = wx.GetApp()
+    try:
+        return app is None or bool(app.IsActive())
+    except Exception:
+        return True
+
+
+def _show_waiting_messages(event=None):
+    if event is not None:
+        event.Skip()
+        if not event.GetActive():
+            return
+    if _waiting_messages:
+        wx.CallAfter(_flush_waiting_messages)
+
+
+def _flush_waiting_messages():
+    while _waiting_messages and _app_is_active():
+        parent, text, title, icon = _waiting_messages.pop(0)
+        try:
+            if parent is not None and not parent:      # the window was closed meanwhile
+                parent = None
+        except RuntimeError:
+            parent = None
+        _show_now(parent, text, title, icon)
+
+
+def _show_now(parent, text, title, icon):
     dlg = wx.MessageDialog(parent, text, title or APP_NAME, wx.OK | icon)
     dlg.SetOKLabel(T("ok"))
     dlg.ShowModal()
     dlg.Destroy()
+
+
+def show_message(parent, text, title=None, icon=wx.ICON_INFORMATION):
+    """Show a message. If another program is in front (an autosave or a search that
+    finished in the background), Windows would leave the box hidden behind that program
+    while it locks this window, so nothing here could be focused or closed. The message
+    then waits and is shown as soon as the person comes back to this program; meanwhile
+    the taskbar button flashes."""
+    if _app_is_active():
+        _show_now(parent, text, title, icon)
+        return
+    item = (parent, text, title, icon)
+    if any(w[0] is parent and w[1] == text for w in _waiting_messages):
+        return
+    _waiting_messages.append(item)
+    app = wx.GetApp()
+    if app is not None and not getattr(app, "_waiting_bound", False):
+        app.Bind(wx.EVT_ACTIVATE_APP, _show_waiting_messages)
+        app._waiting_bound = True
+    try:
+        top = parent.GetTopLevelParent() if parent is not None else None
+        if top:
+            top.RequestUserAttention()
+    except RuntimeError:
+        pass
+
+
+def raise_open_dialog(owner):
+    """Give the activation and the keyboard focus to a dialog that is open over `owner`.
+    Windows can activate the locked window itself (taskbar, Alt+Tab); then nothing has
+    the keyboard focus and the dialog may stay behind another program."""
+    for win in reversed(wx.GetTopLevelWindows()):
+        if (win is not owner and isinstance(win, wx.Dialog) and win.IsShown()
+                and win.IsEnabled()):
+            win.Raise()
+            restore = getattr(win, "restore_focus", None)
+            if restore:
+                restore()
+            return True
+    return False
 
 
 def show_error(parent, text):

@@ -224,3 +224,49 @@ class NoteWindowTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    # A message box that opens while another program is in front stays hidden behind it
+    # and locks the window, so it waits until the person comes back.
+    def _patch(self, active):
+        from notebooklibrary import ui_common as C
+        shown = []
+        old = (C._app_is_active, C._show_now)
+        C._app_is_active = lambda: active[0]
+        C._show_now = lambda parent, text, title, icon: shown.append(text)
+        self.addCleanup(lambda: (setattr(C, "_app_is_active", old[0]),
+                                 setattr(C, "_show_now", old[1]),
+                                 C._waiting_messages.clear()))
+        return C, shown
+
+    def test_message_waits_until_the_program_is_active(self):
+        active = [False]
+        C, shown = self._patch(active)
+        C.show_error(self.frame, "disk full")
+        C.show_error(self.frame, "disk full")          # the same message is kept once
+        self.assertEqual(shown, [])
+        self.assertEqual(len(C._waiting_messages), 1)
+        active[0] = True
+        C._flush_waiting_messages()
+        self.assertEqual(shown, ["disk full"])
+        self.assertEqual(C._waiting_messages, [])
+        C.show_error(self.frame, "now")                 # active: shown at once
+        self.assertEqual(shown, ["disk full", "now"])
+
+    def test_failing_autosave_reports_once(self):
+        C, shown = self._patch([True])
+        ed = self._open("Work", "Plan")
+        ed.text.AppendText("more")
+
+        def fail(*a, **k):
+            raise OSError("locked")
+        old = ed.storage.write_note
+        ed.storage.write_note = fail
+        try:
+            ed.on_timer(None)
+            ed.on_timer(None)
+            self.assertEqual(len(shown), 1)
+            self.assertTrue(ed.modified)
+        finally:
+            ed.storage.write_note = old
+        ed.on_timer(None)
+        self.assertFalse(ed.modified)

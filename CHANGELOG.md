@@ -10,6 +10,13 @@
   The text box now uses Nirmala UI, which has Latin and every Indian script, and that search
   is off: a note of 2.6 million Kannada characters now opens in about half a second instead
   of more than two minutes.
+* **No more hidden message boxes.** An error that came while another program was in front
+  (an autosave that failed, a note or a search that finished in the background) opened a
+  message box that Windows kept hidden behind that program, while it locked the note window:
+  the note could not be focused or closed. Such a message now waits until you come back to
+  Notebook Library (the taskbar button flashes meanwhile), and Alt+Tab or the taskbar brings
+  an open question forward. An autosave that keeps failing says so once, not every few
+  minutes, and two autosaves can no longer pile up behind each other.
 * If the window ever stops answering for 15 seconds, the program writes to error.log where it
   was, so the cause can be found.
 

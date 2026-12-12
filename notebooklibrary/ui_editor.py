@@ -125,6 +125,8 @@ class NoteEditor(wx.Frame):
         self.Bind(wx.EVT_CLOSE, self.on_close)
         self.Bind(wx.EVT_CHAR_HOOK, self.on_key)
         self.Bind(wx.EVT_ACTIVATE, self.on_activate)
+        self._autosaving = False
+        self._autosave_failed = False
 
         minutes = ctx.settings["autosave_minutes"]
         if minutes:
@@ -288,7 +290,12 @@ class NoteEditor(wx.Frame):
     def on_activate(self, event):
         """Back from another program: the keyboard goes back into this window."""
         if event.GetActive() and not self._closed:
-            wx.CallAfter(self.restore_focus)
+            if not self.IsEnabled():
+                # A question or message is open over this note, and Windows activated the
+                # locked note window instead (taskbar, Alt+Tab): bring the question forward.
+                wx.CallAfter(C.raise_open_dialog, self)
+            else:
+                wx.CallAfter(self.restore_focus)
         event.Skip()
 
     def restore_focus(self):
@@ -364,8 +371,12 @@ class NoteEditor(wx.Frame):
         event.Skip()
 
     def on_timer(self, event):
-        if self.modified and not self.loading:
-            self.save(quiet=True)
+        if self.modified and not self.loading and not self._autosaving:
+            self._autosaving = True
+            try:
+                self.save(quiet=True)
+            finally:
+                self._autosaving = False
 
     def on_key(self, event):
         key = event.GetKeyCode()
@@ -646,8 +657,14 @@ class NoteEditor(wx.Frame):
             self.storage.write_note(self.notebook, self.note_title, value)
         except (StorageError, OSError) as exc:
             self.ctx.play("error")
-            C.show_error(self, C.error_text(exc))
+            # An autosave that keeps failing (file locked, drive gone) says so once,
+            # not again every few minutes, until a save works again.
+            if not (quiet and self._autosave_failed):
+                C.show_error(self, C.error_text(exc))
+            if quiet:
+                self._autosave_failed = True
             return False
+        self._autosave_failed = False
         self.modified = False
         self._update_title()
         self.ctx.play("autosave" if quiet else "save")
