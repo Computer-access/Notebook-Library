@@ -235,6 +235,12 @@ class NotePanel(wx.Panel):
         self._done_chars = 0
         self._next_milestone = 25
         self.text.ChangeValue("")
+        # The hidden box still has its small first size. Laid out at that width and then
+        # widened, the rich edit box wraps a large note twice, which took most of the time
+        # (11 of 13 seconds for 2.6 million characters). So it gets its real width first.
+        self.text.Show()
+        self.panel.Layout()
+        self.text.Hide()
         # Frozen, the box neither draws nor scrolls to the end after every piece (AppendText
         # does that otherwise, and it makes the rich edit box lay out the whole text each time).
         # No undo is recorded while it is filled: Ctrl+Z must never take the loaded text away.
