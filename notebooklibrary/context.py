@@ -16,6 +16,7 @@ class AppContext:
     def __init__(self):
         self.settings = Settings()
         self.editors = {}          # (notebook, title) -> the open note window
+        self.closed_notes = []        # (notebook, title) of notes closed lately, newest last
         i18n.set_language(self.settings["language"])
         self.speaker = Speaker()
         self.sounds = SoundPlayer(self.settings)

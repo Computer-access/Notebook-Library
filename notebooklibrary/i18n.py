@@ -61,6 +61,7 @@ STRINGS = {
 
     "menu_today": ("Open &Today's Note", "आज का नोट खोलें (&T)", "ಇಂದಿನ ಟಿಪ್ಪಣಿ ತೆರೆಯಿರಿ (&T)"),
     "menu_quick": ("&Quick Note", "त्वरित नोट (&Q)", "ತ್ವರಿತ ಟಿಪ್ಪಣಿ (&Q)"),
+    "menu_reopen": ("&Reopen Closed Note", "बंद किया नोट फिर खोलें (&R)", "ಮುಚ್ಚಿದ ಟಿಪ್ಪಣಿ ಮತ್ತೆ ತೆರೆಯಿರಿ (&R)"),
     "menu_export_all": ("&Export All Notebooks...", "सभी नोटबुक निर्यात करें (&E)...", "ಎಲ್ಲಾ ನೋಟ್‌ಬುಕ್‌ಗಳನ್ನು ರಫ್ತು ಮಾಡಿ (&E)..."),
     "menu_export_notebook": ("Export Selected Note&book...", "चुनी हुई नोटबुक निर्यात करें (&B)...", "ಆಯ್ದ ನೋಟ್‌ಬುಕ್ ರಫ್ತು ಮಾಡಿ (&B)..."),
     "menu_export_note": ("Export Selected Note &as Text File...", "चुने हुए नोट को टेक्स्ट फ़ाइल में निर्यात करें (&A)...", "ಆಯ್ದ ಟಿಪ್ಪಣಿಯನ್ನು ಪಠ್ಯ ಫೈಲ್ ಆಗಿ ರಫ್ತು ಮಾಡಿ (&A)..."),
@@ -459,11 +460,11 @@ STRINGS = {
         "THE MAIN WINDOW\n"
         "The first thing you reach is the list of notebooks and notes. Use Up and Down to move. Use Right to open a notebook and Left to close it. Press Enter on a note to open it. After the list there is a details box and three buttons. Use the Alt key to reach the menus.\n\n"
         "ONE WINDOW\n"
-        "A note opens as a tab beside the list, in the same window, so Alt+Tab shows Notebook Library only once. Press F6 to move between the list and the open note. Press Control+Tab or Control+Shift+Tab to go to the next or previous open note. Press Escape or Control+W to close the note. If you prefer every note in a window of its own, choose it in Settings, Notes.\n\n"
+        "A note opens as a tab beside the list, in the same window, so Alt+Tab shows Notebook Library only once. Press F6 to move between the list and the open note. Press Control+Tab or Control+Shift+Tab to go to the next or previous open note. Press Control+W to close the note (Escape no longer closes it, so it cannot close a note by accident). Control+Shift+T opens the note you closed last. If you prefer every note in a window of its own, choose it in Settings, Notes.\n\n"
         "WRITING A NOTE\n"
         "Press F5 to add the date and time. Press Control+D to add only the date. Press Control+I to hear where you are. Press Control+F to find a word in the note, then F3 for the next one. Press Control+G to go to a line number. If you close a note with unsaved changes, the program asks you first.\n\n"
         "THE NOTE MENU\n"
-        "Inside a note there are no buttons to tab through. Press F10, the Applications key or Shift+F10 to open the note menu. It has Save, Save and done and Close, and the groups Edit, Search, Bookmarks, Go to and View. Press Escape to close the menu, or to close the note. Control+S and Control+Enter still work.\n\n"
+        "Inside a note there are no buttons to tab through. Press F10, the Applications key or Shift+F10 to open the note menu. It has Save, Save and done and Close, and the groups Edit, Search, Bookmarks, Go to and View. Press Escape to close the menu, and Control+W to close the note. Control+S and Control+Enter still work.\n\n"
         "READING AND SEARCHING A LONG NOTE\n"
         "Large notes open without freezing. The program tells you it is loading, says the progress, and plays a soft sound when the note is ready. You can press Escape to cancel.\n"
         "Control+F opens Find. Type the word and press Enter. The program says, for example, match 3 of 17, and reads the line. Search mode has two choices: Normal text, and Regular expression. Match case and Whole word only work correctly for Kannada and Hindi words too. In the Find what box, press the Applications key or Shift+F10 (or right click): the menu Insert regular expression has building blocks (any digit, start of line, or ...) and ready-made searches (numbers, dates, emails, Kannada words, a repeated word ...). The chosen pattern is put in at the cursor, next to the words you typed, and Search mode becomes Regular expression by itself. The Insert pattern button opens the same menu. F3 finds the next and Shift+F3 the previous; Control+Shift+L lists all matches.\n"
@@ -500,11 +501,11 @@ STRINGS = {
         "मुख्य विंडो\n"
         "सबसे पहले नोटबुक और नोट की सूची मिलती है। ऊपर-नीचे तीर से चलें। नोटबुक खोलने के लिए दायाँ तीर और बंद करने के लिए बायाँ तीर दबाएँ। नोट खोलने के लिए उस पर Enter दबाएँ। सूची के बाद विवरण का डिब्बा और तीन बटन हैं। मेन्यू तक पहुँचने के लिए Alt कुंजी दबाएँ।\n\n"
         "एक ही विंडो\n"
-        "नोट उसी विंडो में, सूची के बगल में एक टैब के रूप में खुलता है, इसलिए Alt+Tab में नोटबुक लाइब्रेरी एक ही बार दिखती है। सूची और खुले नोट के बीच जाने के लिए F6 दबाएँ। अगले या पिछले खुले नोट पर जाने के लिए Control+Tab या Control+Shift+Tab दबाएँ। नोट बंद करने के लिए Escape या Control+W दबाएँ। अगर आप हर नोट अलग विंडो में चाहते हैं, तो सेटिंग्स, नोट में इसे चुनें।\n\n"
+        "नोट उसी विंडो में, सूची के बगल में एक टैब के रूप में खुलता है, इसलिए Alt+Tab में नोटबुक लाइब्रेरी एक ही बार दिखती है। सूची और खुले नोट के बीच जाने के लिए F6 दबाएँ। अगले या पिछले खुले नोट पर जाने के लिए Control+Tab या Control+Shift+Tab दबाएँ। नोट बंद करने के लिए Control+W दबाएँ (Escape अब नोट बंद नहीं करता, ताकि गलती से नोट बंद न हो)। Control+Shift+T आख़िरी बंद किया नोट फिर खोलता है। अगर आप हर नोट अलग विंडो में चाहते हैं, तो सेटिंग्स, नोट में इसे चुनें।\n\n"
         "नोट लिखना\n"
         "तारीख़ और समय जोड़ने के लिए F5 दबाएँ। केवल तारीख़ के लिए Control+D दबाएँ। आप कहाँ हैं यह सुनने के लिए Control+I दबाएँ। नोट में कोई शब्द खोजने के लिए Control+F दबाएँ, फिर अगला पाने के लिए F3। किसी पंक्ति संख्या पर जाने के लिए Control+G दबाएँ। अगर बिना सहेजे बदलाव के साथ नोट बंद करें, तो प्रोग्राम पहले पूछेगा।\n\n"
         "नोट का मेनू\n"
-        "नोट के अंदर टैब से जाने वाले बटन नहीं हैं। नोट का मेनू खोलने के लिए F10, Applications की या Shift+F10 दबाएँ। उसमें सहेजें, सहेजें और पूरा करें, बंद करें, और समूह संपादन, खोज, बुकमार्क, जाएँ और दृश्य हैं। मेनू बंद करने या नोट बंद करने के लिए Escape दबाएँ। Control+S और Control+Enter अब भी काम करते हैं।\n\n"
+        "नोट के अंदर टैब से जाने वाले बटन नहीं हैं। नोट का मेनू खोलने के लिए F10, Applications की या Shift+F10 दबाएँ। उसमें सहेजें, सहेजें और पूरा करें, बंद करें, और समूह संपादन, खोज, बुकमार्क, जाएँ और दृश्य हैं। मेनू बंद करने के लिए Escape और नोट बंद करने के लिए Control+W दबाएँ। Control+S और Control+Enter अब भी काम करते हैं।\n\n"
         "लंबे नोट को पढ़ना और खोजना\n"
         "बड़े नोट बिना अटके खुलते हैं। प्रोग्राम बताता है कि लोड हो रहा है, प्रगति बोलता है, और नोट तैयार होने पर हल्की ध्वनि बजाता है। रद्द करने के लिए Escape दबा सकते हैं।\n"
         "Control+F से खोज खुलती है। शब्द लिखें और Enter दबाएँ। प्रोग्राम बोलता है, जैसे मिलान 3, कुल 17 में से, और वह पंक्ति पढ़ता है। खोज का तरीका में दो विकल्प हैं: सामान्य पाठ, और रेगुलर एक्सप्रेशन। अक्षर का रूप मिलाएँ और केवल पूरा शब्द हिन्दी और कन्नड़ शब्दों के लिए भी सही काम करते हैं। क्या खोजें बॉक्स में Applications कुंजी या Shift+F10 दबाएँ (या राइट क्लिक करें): रेगुलर एक्सप्रेशन डालें मेनू में मूल हिस्से (कोई भी अंक, पंक्ति की शुरुआत, या ...) और तैयार खोजें (संख्याएँ, तारीख़ें, ईमेल, कन्नड़ शब्द, दोहराया हुआ शब्द ...) हैं। चुना हुआ पैटर्न कर्सर की जगह, आपके लिखे शब्दों के साथ जुड़ता है, और खोज का तरीका अपने-आप रेगुलर एक्सप्रेशन हो जाता है। पैटर्न डालें बटन वही मेनू खोलता है। F3 अगला और Shift+F3 पिछला खोजता है; Control+Shift+L सभी मिलान की सूची दिखाता है।\n"
@@ -541,11 +542,11 @@ STRINGS = {
         "ಮುಖ್ಯ ವಿಂಡೋ\n"
         "ಮೊದಲು ನೋಟ್‌ಬುಕ್‌ಗಳು ಮತ್ತು ಟಿಪ್ಪಣಿಗಳ ಪಟ್ಟಿ ಸಿಗುತ್ತದೆ. ಮೇಲೆ-ಕೆಳಗೆ ಬಾಣಗಳಿಂದ ಚಲಿಸಿ. ನೋಟ್‌ಬುಕ್ ತೆರೆಯಲು ಬಲ ಬಾಣ, ಮುಚ್ಚಲು ಎಡ ಬಾಣ ಒತ್ತಿ. ಟಿಪ್ಪಣಿ ತೆರೆಯಲು ಅದರ ಮೇಲೆ Enter ಒತ್ತಿ. ಪಟ್ಟಿಯ ನಂತರ ವಿವರಗಳ ಪೆಟ್ಟಿಗೆ ಮತ್ತು ಮೂರು ಬಟನ್‌ಗಳಿವೆ. ಮೆನುಗಳನ್ನು ತಲುಪಲು Alt ಕೀ ಒತ್ತಿ.\n\n"
         "ಒಂದೇ ವಿಂಡೋ\n"
-        "ಟಿಪ್ಪಣಿ ಅದೇ ವಿಂಡೋದಲ್ಲಿ, ಪಟ್ಟಿಯ ಪಕ್ಕದಲ್ಲಿ ಒಂದು ಟ್ಯಾಬ್ ಆಗಿ ತೆರೆಯುತ್ತದೆ. ಹಾಗಾಗಿ Alt+Tab ನಲ್ಲಿ ನೋಟ್‌ಬುಕ್ ಲೈಬ್ರರಿ ಒಂದೇ ಬಾರಿ ಕಾಣುತ್ತದೆ. ಪಟ್ಟಿ ಮತ್ತು ತೆರೆದಿರುವ ಟಿಪ್ಪಣಿಯ ನಡುವೆ ಹೋಗಲು F6 ಒತ್ತಿ. ಮುಂದಿನ ಅಥವಾ ಹಿಂದಿನ ತೆರೆದ ಟಿಪ್ಪಣಿಗೆ ಹೋಗಲು Control+Tab ಅಥವಾ Control+Shift+Tab ಒತ್ತಿ. ಟಿಪ್ಪಣಿ ಮುಚ್ಚಲು Escape ಅಥವಾ Control+W ಒತ್ತಿ. ಪ್ರತಿ ಟಿಪ್ಪಣಿ ಬೇರೆ ವಿಂಡೋದಲ್ಲಿ ಬೇಕಿದ್ದರೆ, ಸೆಟ್ಟಿಂಗ್ಸ್, ಟಿಪ್ಪಣಿಗಳು ಎಂಬಲ್ಲಿ ಅದನ್ನು ಆರಿಸಿ.\n\n"
+        "ಟಿಪ್ಪಣಿ ಅದೇ ವಿಂಡೋದಲ್ಲಿ, ಪಟ್ಟಿಯ ಪಕ್ಕದಲ್ಲಿ ಒಂದು ಟ್ಯಾಬ್ ಆಗಿ ತೆರೆಯುತ್ತದೆ. ಹಾಗಾಗಿ Alt+Tab ನಲ್ಲಿ ನೋಟ್‌ಬುಕ್ ಲೈಬ್ರರಿ ಒಂದೇ ಬಾರಿ ಕಾಣುತ್ತದೆ. ಪಟ್ಟಿ ಮತ್ತು ತೆರೆದಿರುವ ಟಿಪ್ಪಣಿಯ ನಡುವೆ ಹೋಗಲು F6 ಒತ್ತಿ. ಮುಂದಿನ ಅಥವಾ ಹಿಂದಿನ ತೆರೆದ ಟಿಪ್ಪಣಿಗೆ ಹೋಗಲು Control+Tab ಅಥವಾ Control+Shift+Tab ಒತ್ತಿ. ಟಿಪ್ಪಣಿ ಮುಚ್ಚಲು Control+W ಒತ್ತಿ (Escape ಈಗ ಟಿಪ್ಪಣಿ ಮುಚ್ಚುವುದಿಲ್ಲ, ಹಾಗಾಗಿ ತಪ್ಪಿ ಮುಚ್ಚುವುದಿಲ್ಲ). Control+Shift+T ಕೊನೆಯದಾಗಿ ಮುಚ್ಚಿದ ಟಿಪ್ಪಣಿಯನ್ನು ಮತ್ತೆ ತೆರೆಯುತ್ತದೆ. ಪ್ರತಿ ಟಿಪ್ಪಣಿ ಬೇರೆ ವಿಂಡೋದಲ್ಲಿ ಬೇಕಿದ್ದರೆ, ಸೆಟ್ಟಿಂಗ್ಸ್, ಟಿಪ್ಪಣಿಗಳು ಎಂಬಲ್ಲಿ ಅದನ್ನು ಆರಿಸಿ.\n\n"
         "ಟಿಪ್ಪಣಿ ಬರೆಯುವುದು\n"
         "ದಿನಾಂಕ ಮತ್ತು ಸಮಯ ಸೇರಿಸಲು F5 ಒತ್ತಿ. ಕೇವಲ ದಿನಾಂಕಕ್ಕೆ Control+D ಒತ್ತಿ. ನೀವು ಎಲ್ಲಿದ್ದೀರಿ ಎಂದು ಕೇಳಲು Control+I ಒತ್ತಿ. ಟಿಪ್ಪಣಿಯಲ್ಲಿ ಪದ ಹುಡುಕಲು Control+F ಒತ್ತಿ, ಮುಂದಿನದಕ್ಕೆ F3. ಸಾಲು ಸಂಖ್ಯೆಗೆ ಹೋಗಲು Control+G ಒತ್ತಿ. ಉಳಿಸದ ಬದಲಾವಣೆಗಳೊಂದಿಗೆ ಟಿಪ್ಪಣಿ ಮುಚ್ಚಿದರೆ, ಪ್ರೋಗ್ರಾಂ ಮೊದಲು ಕೇಳುತ್ತದೆ.\n\n"
         "ಟಿಪ್ಪಣಿಯ ಮೆನು\n"
-        "ಟಿಪ್ಪಣಿಯ ಒಳಗೆ ಟ್ಯಾಬ್ ಮೂಲಕ ಹೋಗುವ ಬಟನ್‌ಗಳಿಲ್ಲ. ಟಿಪ್ಪಣಿಯ ಮೆನು ತೆರೆಯಲು F10, Applications ಕೀ ಅಥವಾ Shift+F10 ಒತ್ತಿ. ಅದರಲ್ಲಿ ಉಳಿಸಿ, ಉಳಿಸಿ ಮತ್ತು ಮುಗಿಸಿ, ಮುಚ್ಚಿ, ಹಾಗೂ ತಿದ್ದುಪಡಿ, ಹುಡುಕಾಟ, ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು, ಹೋಗಿ ಮತ್ತು ನೋಟ ಎಂಬ ವರ್ಗಗಳಿವೆ. ಮೆನು ಮುಚ್ಚಲು ಅಥವಾ ಟಿಪ್ಪಣಿ ಮುಚ್ಚಲು Escape ಒತ್ತಿ. Control+S ಮತ್ತು Control+Enter ಈಗಲೂ ಕೆಲಸ ಮಾಡುತ್ತವೆ.\n\n"
+        "ಟಿಪ್ಪಣಿಯ ಒಳಗೆ ಟ್ಯಾಬ್ ಮೂಲಕ ಹೋಗುವ ಬಟನ್‌ಗಳಿಲ್ಲ. ಟಿಪ್ಪಣಿಯ ಮೆನು ತೆರೆಯಲು F10, Applications ಕೀ ಅಥವಾ Shift+F10 ಒತ್ತಿ. ಅದರಲ್ಲಿ ಉಳಿಸಿ, ಉಳಿಸಿ ಮತ್ತು ಮುಗಿಸಿ, ಮುಚ್ಚಿ, ಹಾಗೂ ತಿದ್ದುಪಡಿ, ಹುಡುಕಾಟ, ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು, ಹೋಗಿ ಮತ್ತು ನೋಟ ಎಂಬ ವರ್ಗಗಳಿವೆ. ಮೆನು ಮುಚ್ಚಲು Escape, ಟಿಪ್ಪಣಿ ಮುಚ್ಚಲು Control+W ಒತ್ತಿ. Control+S ಮತ್ತು Control+Enter ಈಗಲೂ ಕೆಲಸ ಮಾಡುತ್ತವೆ.\n\n"
         "ಉದ್ದದ ಟಿಪ್ಪಣಿ ಓದುವುದು ಮತ್ತು ಹುಡುಕುವುದು\n"
         "ದೊಡ್ಡ ಟಿಪ್ಪಣಿಗಳು ಸ್ಥಗಿತವಾಗದೆ ತೆರೆಯುತ್ತವೆ. ಪ್ರೋಗ್ರಾಂ ಲೋಡ್ ಆಗುತ್ತಿದೆ ಎಂದು ಹೇಳುತ್ತದೆ, ಪ್ರಗತಿಯನ್ನು ಹೇಳುತ್ತದೆ, ಮತ್ತು ಟಿಪ್ಪಣಿ ಸಿದ್ಧವಾದಾಗ ಮೃದುವಾದ ಶಬ್ದ ಮಾಡುತ್ತದೆ. ರದ್ದುಮಾಡಲು Escape ಒತ್ತಬಹುದು.\n"
         "Control+F ಹುಡುಕಾಟ ತೆರೆಯುತ್ತದೆ. ಪದ ಟೈಪ್ ಮಾಡಿ Enter ಒತ್ತಿ. ಪ್ರೋಗ್ರಾಂ, ಉದಾಹರಣೆಗೆ, ಹೊಂದಾಣಿಕೆ 3, ಒಟ್ಟು 17 ರಲ್ಲಿ ಎಂದು ಹೇಳಿ ಆ ಸಾಲನ್ನು ಓದುತ್ತದೆ. ಹುಡುಕುವ ವಿಧಾನದಲ್ಲಿ ಎರಡು ಆಯ್ಕೆಗಳಿವೆ: ಸಾಮಾನ್ಯ ಪಠ್ಯ, ಮತ್ತು ರೆಗ್ಯುಲರ್ ಎಕ್ಸ್‌ಪ್ರೆಶನ್. ಅಕ್ಷರ ರೂಪ ಹೊಂದಿಸಿ ಮತ್ತು ಪೂರ್ಣ ಪದ ಮಾತ್ರ ಕನ್ನಡ ಮತ್ತು ಹಿಂದಿ ಪದಗಳಿಗೂ ಸರಿಯಾಗಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ. ಏನನ್ನು ಹುಡುಕಬೇಕು ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಅಪ್ಲಿಕೇಶನ್ ಕೀ ಅಥವಾ Shift+F10 ಒತ್ತಿ (ಅಥವಾ ರೈಟ್ ಕ್ಲಿಕ್): ರೆಗ್ಯುಲರ್ ಎಕ್ಸ್‌ಪ್ರೆಶನ್ ಸೇರಿಸಿ ಮೆನುವಿನಲ್ಲಿ ಮೂಲ ತುಣುಕುಗಳು (ಯಾವುದಾದರೂ ಅಂಕಿ, ಸಾಲಿನ ಆರಂಭ, ಅಥವಾ ...) ಮತ್ತು ಸಿದ್ಧ ಹುಡುಕಾಟಗಳು (ಸಂಖ್ಯೆಗಳು, ದಿನಾಂಕಗಳು, ಇಮೇಲ್, ಕನ್ನಡ ಪದಗಳು, ಪುನರಾವರ್ತಿತ ಪದ ...) ಇವೆ. ಆರಿಸಿದ ಪ್ಯಾಟರ್ನ್ ಕರ್ಸರ್ ಇರುವ ಜಾಗದಲ್ಲಿ, ನೀವು ಟೈಪ್ ಮಾಡಿದ ಪದಗಳ ಜೊತೆಗೆ ಸೇರುತ್ತದೆ, ಮತ್ತು ಹುಡುಕುವ ವಿಧಾನ ತಾನಾಗಿಯೇ ರೆಗ್ಯುಲರ್ ಎಕ್ಸ್‌ಪ್ರೆಶನ್ ಆಗುತ್ತದೆ. ಪ್ಯಾಟರ್ನ್ ಸೇರಿಸಿ ಬಟನ್ ಅದೇ ಮೆನು ತೆರೆಯುತ್ತದೆ. F3 ಮುಂದಿನದನ್ನು, Shift+F3 ಹಿಂದಿನದನ್ನು ಹುಡುಕುತ್ತದೆ; Control+Shift+L ಎಲ್ಲಾ ಹೊಂದಾಣಿಕೆಗಳ ಪಟ್ಟಿ ತೋರಿಸುತ್ತದೆ.\n"
@@ -588,8 +589,8 @@ STRINGS = {
         "NOTE WINDOW\n"
         "Control+S: save\n"
         "Control+Enter: save and close\n"
-        "Escape: close. It asks if there are unsaved changes.\n"
-        "Control+W: close the note\n"
+        "Control+W: close. It asks if there are unsaved changes.\n"
+        "Control+Shift+T: open again the note closed last\n"
         "F6: between the list of notes and the open note\n"
         "Control+Tab and Control+Shift+Tab: next and previous open note\n"
         "F5: add date and time\n"
@@ -600,9 +601,12 @@ STRINGS = {
         "F3: find the next one\n"
         "Shift+F3: find the previous one\n"
         "Control+Shift+C: copy the current line\n"
+        "Control+Shift+K: delete the current line (Control+Z brings it back)\n"
+        "Alt+Up and Alt+Down: move the current line up or down\n"
+        "Control+Y: redo what Control+Z undid\n"
         "Control+Shift+A: copy the whole note\n"
         "F10, Applications key or Shift+F10: note menu (save, save and done, close and more)\n"
-        "Escape: close the note\n"
+        "Escape: stop loading a large note (it no longer closes a note)\n"
         "Control+H: replace\n"
         "Control+Shift+L: list all matches of the last search\n"
         "Control+B: add or remove a bookmark on this line\n"
@@ -635,8 +639,8 @@ STRINGS = {
         "नोट विंडो\n"
         "Control+S: सहेजें\n"
         "Control+Enter: सहेजें और बंद करें\n"
-        "Escape: बंद करें। बिना सहेजे बदलाव हों तो पूछता है।\n"
-        "Control+W: नोट बंद करें\n"
+        "Control+W: बंद करें। बिना सहेजे बदलाव हों तो पूछता है।\n"
+        "Control+Shift+T: आख़िरी बंद किया नोट फिर खोलें\n"
         "F6: नोट की सूची और खुले नोट के बीच\n"
         "Control+Tab और Control+Shift+Tab: अगला और पिछला खुला नोट\n"
         "F5: तारीख़ और समय जोड़ें\n"
@@ -647,9 +651,12 @@ STRINGS = {
         "F3: अगला खोजें\n"
         "Shift+F3: पिछला खोजें\n"
         "Control+Shift+C: मौजूदा पंक्ति कॉपी करें\n"
+        "Control+Shift+K: मौजूदा पंक्ति हटाएँ (Control+Z से वापस आती है)\n"
+        "Alt+Up और Alt+Down: मौजूदा पंक्ति ऊपर या नीचे ले जाएँ\n"
+        "Control+Y: Control+Z से वापस किया हुआ फिर से करें\n"
         "Control+Shift+A: पूरा नोट कॉपी करें\n"
         "F10, Applications की या Shift+F10: नोट का मेनू (सहेजें, सहेजें और पूरा करें, बंद करें और अन्य)\n"
-        "Escape: नोट बंद करें\n"
+        "Escape: बड़े नोट का लोड होना रोकें (अब यह नोट बंद नहीं करता)\n"
         "Control+H: बदलें\n"
         "Control+Shift+L: पिछली खोज के सभी मिलान की सूची\n"
         "Control+B: इस पंक्ति पर बुकमार्क जोड़ें या हटाएँ\n"
@@ -682,8 +689,8 @@ STRINGS = {
         "ಟಿಪ್ಪಣಿ ವಿಂಡೋ\n"
         "Control+S: ಉಳಿಸಿ\n"
         "Control+Enter: ಉಳಿಸಿ ಮುಚ್ಚಿ\n"
-        "Escape: ಮುಚ್ಚಿ. ಉಳಿಸದ ಬದಲಾವಣೆಗಳಿದ್ದರೆ ಕೇಳುತ್ತದೆ.\n"
-        "Control+W: ಟಿಪ್ಪಣಿ ಮುಚ್ಚಿ\n"
+        "Control+W: ಮುಚ್ಚಿ. ಉಳಿಸದ ಬದಲಾವಣೆಗಳಿದ್ದರೆ ಕೇಳುತ್ತದೆ.\n"
+        "Control+Shift+T: ಕೊನೆಯದಾಗಿ ಮುಚ್ಚಿದ ಟಿಪ್ಪಣಿ ಮತ್ತೆ ತೆರೆಯಿರಿ\n"
         "F6: ಟಿಪ್ಪಣಿಗಳ ಪಟ್ಟಿ ಮತ್ತು ತೆರೆದ ಟಿಪ್ಪಣಿಯ ನಡುವೆ\n"
         "Control+Tab ಮತ್ತು Control+Shift+Tab: ಮುಂದಿನ ಮತ್ತು ಹಿಂದಿನ ತೆರೆದ ಟಿಪ್ಪಣಿ\n"
         "F5: ದಿನಾಂಕ ಮತ್ತು ಸಮಯ ಸೇರಿಸಿ\n"
@@ -694,9 +701,12 @@ STRINGS = {
         "F3: ಮುಂದಿನದನ್ನು ಹುಡುಕಿ\n"
         "Shift+F3: ಹಿಂದಿನದನ್ನು ಹುಡುಕಿ\n"
         "Control+Shift+C: ಈಗಿನ ಸಾಲು ನಕಲಿಸಿ\n"
+        "Control+Shift+K: ಈಗಿನ ಸಾಲು ಅಳಿಸಿ (Control+Z ಮತ್ತೆ ತರುತ್ತದೆ)\n"
+        "Alt+Up ಮತ್ತು Alt+Down: ಈಗಿನ ಸಾಲನ್ನು ಮೇಲೆ ಅಥವಾ ಕೆಳಗೆ ಸರಿಸಿ\n"
+        "Control+Y: Control+Z ಹಿಂದೆ ತಂದದ್ದನ್ನು ಮತ್ತೆ ಮಾಡಿ\n"
         "Control+Shift+A: ಇಡೀ ಟಿಪ್ಪಣಿ ನಕಲಿಸಿ\n"
         "F10, Applications ಕೀ ಅಥವಾ Shift+F10: ಟಿಪ್ಪಣಿಯ ಮೆನು (ಉಳಿಸಿ, ಉಳಿಸಿ ಮತ್ತು ಮುಗಿಸಿ, ಮುಚ್ಚಿ ಮತ್ತು ಇನ್ನಷ್ಟು)\n"
-        "Escape: ಟಿಪ್ಪಣಿ ಮುಚ್ಚಿ\n"
+        "Escape: ದೊಡ್ಡ ಟಿಪ್ಪಣಿ ಲೋಡ್ ಆಗುವುದನ್ನು ನಿಲ್ಲಿಸಿ (ಈಗ ಇದು ಟಿಪ್ಪಣಿ ಮುಚ್ಚುವುದಿಲ್ಲ)\n"
         "Control+H: ಬದಲಿಸಿ\n"
         "Control+Shift+L: ಕೊನೆಯ ಹುಡುಕಾಟದ ಎಲ್ಲಾ ಹೊಂದಾಣಿಕೆಗಳ ಪಟ್ಟಿ\n"
         "Control+B: ಈ ಸಾಲಿಗೆ ಬುಕ್‌ಮಾರ್ಕ್ ಸೇರಿಸಿ ಅಥವಾ ತೆಗೆಯಿರಿ\n"
@@ -876,6 +886,46 @@ STRINGS = {
         "&Undo",
         "वापस करें (&U)",
         "ಹಿಂದೆ ತನ್ನಿ (&U)"),
+    "mn_redo": (
+        "&Redo",
+        "फिर से करें (&R)",
+        "ಮತ್ತೆ ಮಾಡಿ (&R)"),
+    "mn_delete_line": (
+        "D&elete current line",
+        "मौजूदा पंक्ति हटाएँ (&E)",
+        "ಈಗಿನ ಸಾಲು ಅಳಿಸಿ (&E)"),
+    "mn_line_up": (
+        "Move l&ine up",
+        "पंक्ति ऊपर ले जाएँ (&I)",
+        "ಸಾಲನ್ನು ಮೇಲೆ ಸರಿಸಿ (&I)"),
+    "mn_line_down": (
+        "Move line do&wn",
+        "पंक्ति नीचे ले जाएँ (&W)",
+        "ಸಾಲನ್ನು ಕೆಳಗೆ ಸರಿಸಿ (&W)"),
+    "msg_line_deleted": (
+        "Line deleted. Now on: {0}",
+        "पंक्ति हटाई गई। अब: {0}",
+        "ಸಾಲು ಅಳಿಸಲಾಗಿದೆ. ಈಗ: {0}"),
+    "msg_line_moved_up": (
+        "Moved up: {0}",
+        "ऊपर ले जाया गया: {0}",
+        "ಮೇಲೆ ಸರಿಸಲಾಗಿದೆ: {0}"),
+    "msg_line_moved_down": (
+        "Moved down: {0}",
+        "नीचे ले जाया गया: {0}",
+        "ಕೆಳಗೆ ಸರಿಸಲಾಗಿದೆ: {0}"),
+    "msg_first_line": (
+        "This is the first line.",
+        "यह पहली पंक्ति है।",
+        "ಇದು ಮೊದಲ ಸಾಲು."),
+    "msg_last_line": (
+        "This is the last line.",
+        "यह आख़िरी पंक्ति है।",
+        "ಇದು ಕೊನೆಯ ಸಾಲು."),
+    "msg_nothing_to_reopen": (
+        "No closed note to open again.",
+        "फिर खोलने के लिए कोई बंद नोट नहीं है।",
+        "ಮತ್ತೆ ತೆರೆಯಲು ಯಾವ ಮುಚ್ಚಿದ ಟಿಪ್ಪಣಿಯೂ ಇಲ್ಲ."),
     "mn_cut": (
         "Cu&t",
         "काटें (&T)",
