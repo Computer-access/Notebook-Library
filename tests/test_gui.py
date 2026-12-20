@@ -202,7 +202,14 @@ class NoteWindowTests(unittest.TestCase):
         self.st.create_note("Work", "Big", text)
         t0 = time.time()
         ed = self._open("Work", "Big")
-        self.assertLess(time.time() - t0, 20)        # it was 2 minutes with Windows' auto font
+        seconds = time.time() - t0
+        # Printed for every build, so a slow computer can be seen without failing the build:
+        # the time depends on the computer and on a screen reader reading along.
+        sys.stderr.write("\nLarge note (2.6 million characters) opened in %.1f s: %s\n"
+                         % (seconds, ed.load_seconds))
+        # Windows' automatic font search took 2 minutes and more; anything near that is a bug.
+        self.assertLess(seconds, 90, ed.load_seconds)
+        self.assertEqual(set(ed.load_seconds), {"read", "fill", "show"})
         self.assertFalse(ed.text.CanUndo())          # Ctrl+Z cannot take the loaded text away
         import ctypes
         from notebooklibrary import ui_common as C
