@@ -21,6 +21,10 @@ if not exist "dist\NotebookLibrary\NotebookLibrary.exe" (
     echo dist\NotebookLibrary\NotebookLibrary.exe is missing. Run build.bat first.
     goto :fail
 )
+if not exist "dist\NotebookLibrary\manuals\manual-en.html" (
+    echo The manuals are missing. Run build.bat first.
+    goto :fail
+)
 
 REM ---- find makensis.exe ----
 set "MAKENSIS="
