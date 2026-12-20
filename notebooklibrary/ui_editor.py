@@ -277,8 +277,10 @@ class NotePanel(wx.Panel):
         Nothing here reads the text back from the box (that is slow for big notes):
         the text and its position tables were prepared in the background thread."""
         self.loading = False
+        self.load_seconds["size_fill"] = tuple(self.text.GetSize())     # PROBE
         if self.text.IsFrozen():
             self.text.Thaw()
+        self._timed("p_thaw")     # PROBE
         _set_undo_limit(self.text, UNDO_LIMIT)
         self._pm = self._ready_pm
         self._ready_pm = None
@@ -286,8 +288,12 @@ class NotePanel(wx.Panel):
         self.status.Hide()
         self.gauge.Hide()
         self.text.Enable(True)
+        self._timed("p_enable")     # PROBE
         self.text.Show()
+        self._timed("p_show")     # PROBE
         self.panel.Layout()
+        self._timed("p_layout")     # PROBE
+        self.load_seconds["size_show"] = tuple(self.text.GetSize())     # PROBE
         self._after_loaded()
         self._timed("show")
         self.ctx.play("loaded")

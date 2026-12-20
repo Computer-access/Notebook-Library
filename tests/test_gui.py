@@ -209,7 +209,7 @@ class NoteWindowTests(unittest.TestCase):
                          % (seconds, ed.load_seconds))
         # Windows' automatic font search took 2 minutes and more; anything near that is a bug.
         self.assertLess(seconds, 90, ed.load_seconds)
-        self.assertEqual(set(ed.load_seconds), {"read", "fill", "show"})
+        self.assertTrue({"read", "fill", "show"} <= set(ed.load_seconds))
         self.assertFalse(ed.text.CanUndo())          # Ctrl+Z cannot take the loaded text away
         import ctypes
         from notebooklibrary import ui_common as C
