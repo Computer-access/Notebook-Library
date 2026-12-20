@@ -54,7 +54,7 @@ Needs 64-bit Python 3.11 or newer from python.org ("Add python.exe to PATH" tick
 
 | Step | Command | Result |
 |---|---|---|
-| Run while developing | `python main.py` | the program, from source |
+| Run while developing | `run_from_source.cmd` (or `python main.py`) | the program, from source, without tests or building |
 | Tests | `python -m unittest discover -s tests` | pure Python, no wxPython needed |
 | Program | `build.bat` | `dist\NotebookLibrary\NotebookLibrary.exe` |
 | Installer | `build_installer.cmd` | `installer\output\NotebookLibrary-Setup-<version>.exe` |
@@ -98,6 +98,7 @@ tools/make_manuals.py       writes the Start menu manuals from the help text
 tools/test_installer.ps1    installs and uninstalls the installer (GitHub build only)
 installer/NotebookLibrary.nsi   NSIS installer script
 build.bat, build_installer.cmd  build scripts
+run_from_source.cmd         starts the program from source (makes .venv the first time)
 ```
 
 ## Translating

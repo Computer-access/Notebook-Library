@@ -77,6 +77,7 @@ class NotePanel(wx.Panel):
         self.timer = None
         self._closed = False
         self._cancel_load = False
+        self.load_seconds = {}             # how long each step of loading a large note took
         self._pm = None                    # PosMap: cached text + position conversion, cleared on every change
         self._plain = False                # the rich box is used for every note: it has the
                                            # keys screen reader users know (Ctrl+Shift+Down ...)
@@ -196,7 +197,14 @@ class NotePanel(wx.Panel):
         self._set_status(T("msg_loading", size_kb), 0)
         self.ctx.say(T("msg_loading", size_kb))
         self.SetFocus()                    # Escape, F10 (menu: Close) and Alt+F4 work while loading
+        self._t_step = time.monotonic()
         threading.Thread(target=self._read_worker, daemon=True).start()
+
+    def _timed(self, step):
+        """Seconds each loading step took (read, fill, show), for the tests and error reports."""
+        now = time.monotonic()
+        self.load_seconds[step] = round(now - self._t_step, 2)
+        self._t_step = now
 
     def _read_worker(self):
         try:
@@ -219,6 +227,7 @@ class NotePanel(wx.Panel):
             C.show_error(self, C.error_text(error))
             self._end(wx.ID_CANCEL)
             return
+        self._timed("read")
         self._chunks = chunks
         self._ready_pm = posmap
         self._last_percent = -1
@@ -226,6 +235,12 @@ class NotePanel(wx.Panel):
         self._done_chars = 0
         self._next_milestone = 25
         self.text.ChangeValue("")
+        # The hidden box still has its small first size. Laid out at that width and then
+        # widened, the rich edit box wraps a large note twice, which took most of the time
+        # (11 of 13 seconds for 2.6 million characters). So it gets its real width first.
+        self.text.Show()
+        self.panel.Layout()
+        self.text.Hide()
         # Frozen, the box neither draws nor scrolls to the end after every piece (AppendText
         # does that otherwise, and it makes the rich edit box lay out the whole text each time).
         # No undo is recorded while it is filled: Ctrl+Z must never take the loaded text away.
@@ -253,6 +268,7 @@ class NotePanel(wx.Panel):
                     self._next_milestone += 25
                 wx.CallAfter(self._feed)   # keys and the screen are handled in between
             else:
+                self._timed("fill")
                 self._finish_load()
         except RuntimeError:
             pass      # the window was closed while loading
@@ -279,6 +295,7 @@ class NotePanel(wx.Panel):
         self.text.Show()
         self.panel.Layout()
         self._after_loaded()
+        self._timed("show")
         self.ctx.play("loaded")
         self.ctx.say(T("msg_loaded", self._pm.text.count("\n") + 1))
         wx.CallAfter(self._claim_focus)
