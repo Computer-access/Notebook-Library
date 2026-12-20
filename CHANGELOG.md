@@ -18,6 +18,11 @@
 * **Settings, Notes: "Open each note in a window of its own"** brings back the separate note
   windows of 2.2.
 
+### Fixed
+* **Large notes open about four times faster in a tab.** The text box was filled while it still
+  had its small first size and was then widened, so a large note was wrapped twice: a note of
+  2.6 million characters took 13 seconds to show, and now takes about 3.
+
 ### Building
 * **`run_from_source.cmd`** starts the program straight from the source code: it makes the
   `.venv` and installs the packages the first time, and runs no tests and builds nothing.
