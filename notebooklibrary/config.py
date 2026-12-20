@@ -91,6 +91,8 @@ def default_settings():
         "autosave_minutes": 0,
         "font_size": 12,
         "open_reading_mode": False,     # open notes read-only so nothing is typed by accident
+        "note_windows": False,          # True: every note in a window of its own (before 2.5);
+                                        # False: notes are tabs in the main window
         "speak": True,
         "sounds": True,
         "sound_volume": 60,             # 10..100, percent of the file's own level

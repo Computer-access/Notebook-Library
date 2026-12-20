@@ -96,8 +96,9 @@ class NotebookLibraryApp(wx.App):
             wx.CallLater(900, self.ctx.say, T("msg_welcome"), False)
         return True
 
-    def rebuild_frame(self, select=None):
-        """Build the window again, for example after the language changed."""
+    def rebuild_frame(self, select=None, reopen=()):
+        """Build the window again, for example after the language changed, and open again
+        the notes that were open as tabs (`reopen`, (notebook, title) pairs)."""
         old = self.frame
         old.shutdown()
         i18n.set_language(self.ctx.settings["language"])
@@ -106,6 +107,9 @@ class NotebookLibraryApp(wx.App):
         self.frame.Show()
         old.Destroy()
         self.frame.tree.SetFocus()
+        for nb, title in reopen:
+            if self.ctx.storage.note_exists(nb, title):
+                self.frame.open_note(nb, title)
 
 
 def run(argv):

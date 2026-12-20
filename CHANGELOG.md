@@ -2,6 +2,22 @@
 
 ## 2.5.0
 
+### One window
+* **A note opens as a tab beside the list of notes, in the same window**, not as a second
+  window. Alt+Tab lists Notebook Library once, however many notes are open.
+  * F6 moves between the list of notes and the open note (it says the note's name).
+  * Control+Tab and Control+Shift+Tab go to the next and previous open note.
+  * Escape or Control+W closes the note, asking about unsaved changes as before; the next open
+    note, or the list, gets the keyboard.
+  * Previous and next note (Control+Page Up and Page Down) open in the same tab place.
+  * The tab shows the note's name and "not saved" or "reading mode".
+  * While the keyboard is in a note, F2, F5, Control+F, Control+I and Delete keep doing what
+    they do in a note, not the main window's commands of the same keys.
+* Changing Settings closes the open tabs (asking about unsaved changes) and opens them again
+  afterwards, because the window is built again.
+* **Settings, Notes: "Open each note in a window of its own"** brings back the separate note
+  windows of 2.2.
+
 ### Installer
 * **You choose who it is for.** The installer asks on one page with plain radio buttons and
   check boxes (easy with a screen reader): only for me (no administrator rights,

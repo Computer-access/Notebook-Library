@@ -78,7 +78,7 @@ class NoteWindowTests(unittest.TestCase):
         from notebooklibrary import ui_common
         for ed in list(self.ctx.editors.values()):
             ed.modified = False
-            ed.Close()
+            ed.close_note()
         _pump(lambda: not self.ctx.editors, 5)
         self.frame.shutdown()
         self.frame.Destroy()
@@ -95,19 +95,60 @@ class NoteWindowTests(unittest.TestCase):
                         f"{len(getattr(ed, '_chunks', None) or [])} pieces left")
         return ed
 
-    def test_note_is_its_own_window_and_main_stays_enabled(self):
+    def test_note_opens_as_a_tab_in_the_main_window(self):
         ed = self._open("Work", "Plan")
-        self.assertIsNone(ed.GetParent())                 # unowned: never hidden with the main window
-        self.assertTrue(self.frame.IsEnabled())           # the main window is not locked
+        self.assertIs(ed.GetTopLevelParent(), self.frame)    # one window: one Alt+Tab entry
+        self.assertTrue(self.frame.tabs.IsShown())
+        self.assertEqual(self.frame.tab_notes(), [ed])
+        self.assertTrue(self.frame.IsEnabled())           # the list of notes is not locked
         self.assertIs(self.ctx.open_editor("Work", "Plan"), ed)
         again = self.frame.open_note("Work", "Plan")
-        self.assertIs(again, ed)                          # brought to the front, not opened twice
-        self.assertEqual(len(self.ctx.editors), 1)
+        self.assertIs(again, ed)                          # shown, not opened twice
+        self.assertEqual(self.frame.tabs.GetPageCount(), 1)
+        self.assertEqual(self.frame.tabs.GetPageText(0), "Note: Plan")
+        self.assertTrue(ed.close_note())
+        self.assertTrue(_pump(lambda: not self.ctx.editors and self.frame.tabs.GetPageCount() == 0))
+        self.assertFalse(self.frame.tabs.IsShown())       # no note: the list has the whole window
+
+    def test_tabs_switch_and_close(self):
+        self.st.create_note("Work", "Zebra", "z")
+        plan = self._open("Work", "Plan")
+        zebra = self._open("Work", "Zebra")
+        self.assertEqual(self.frame.tab_notes(), [plan, zebra])
+        self.assertIs(self.frame.current_note(), zebra)
+        self.frame.other_note(zebra, 1)                   # Control+Tab: round to the first
+        self.assertIs(self.frame.current_note(), plan)
+        self.frame.other_note(plan, -1)                   # Control+Shift+Tab
+        self.assertIs(self.frame.current_note(), zebra)
+        zebra.text.AppendText(" more")
+        self.assertTrue(zebra.modified)
+        self.assertIn("(not saved)", self.frame.tabs.GetPageText(1))
+        from notebooklibrary import ui_common as C
+        old = C.ask_save_changes
+        C.ask_save_changes = lambda *a: "cancel"
+        try:
+            self.assertFalse(zebra.close_note())           # Cancel keeps the tab
+        finally:
+            C.ask_save_changes = old
+        self.assertEqual(self.frame.tabs.GetPageCount(), 2)
+        zebra.modified = False
+        self.assertTrue(zebra.close_note())
+        self.assertTrue(_pump(lambda: self.frame.tabs.GetPageCount() == 1))
+        self.assertIs(self.frame.current_note(), plan)
+
+    def test_note_in_a_window_of_its_own_when_chosen(self):
+        self.ctx.settings["note_windows"] = True
+        ed = self._open("Work", "Plan")
+        window = ed.GetTopLevelParent()
+        self.assertIsNot(window, self.frame)
+        self.assertIsNone(window.GetParent())             # unowned: never hidden with the main window
+        self.assertEqual(self.frame.tabs.GetPageCount(), 0)
+        self.assertEqual(window.GetTitle(), "Note: Plan")
         self.frame.Iconize(True)
         wx.Yield()
-        self.assertTrue(ed.IsShown())                     # minimizing the main window hides no note
+        self.assertTrue(window.IsShown())                 # minimizing the main window hides no note
         self.frame.Iconize(False)
-        ed.Close()
+        self.assertTrue(ed.close_note())
         self.assertTrue(_pump(lambda: not self.ctx.editors))
 
     def test_open_note_cannot_be_renamed_or_deleted(self):
@@ -119,7 +160,7 @@ class NoteWindowTests(unittest.TestCase):
         self.frame.refresh_tree(("nb", "Work"))
         self.frame.on_delete()
         self.assertTrue(self.st.notebook_exists("Work"))
-        ed.Close()
+        ed.close_note()
 
     def test_quick_note_goes_into_open_today_note(self):
         from notebooklibrary import ui_common as C
@@ -153,7 +194,7 @@ class NoteWindowTests(unittest.TestCase):
         self.assertEqual(ed.text.GetInsertionPoint(), 0)  # the caret did not move
         self.assertIn("call the bank", self.st.read_note(nb, title))
         self.assertTrue(self.st.read_note(nb, title).startswith("morning"))
-        ed.Close()
+        ed.close_note()
 
     def test_large_note_loads_and_finds_with_match_numbers(self):
         line = "ಕನ್ನಡ ಪಠ್ಯ ಮತ್ತು English words number {0}\n"
@@ -179,17 +220,22 @@ class NoteWindowTests(unittest.TestCase):
         self.assertIs(ed._match_index(ed._pattern()), idx)   # found once, used again
         ed._jump_to_line(30000)
         self.assertEqual(ed._map().line_of(ed._caret()), 30000)
-        ed.Close()
+        ed.close_note()
 
-    def test_next_note_opens_in_a_new_window(self):
+    def test_next_note_opens_in_the_same_tab_place(self):
         self.st.create_note("Work", "Zebra", "z")
+        self.st.create_note("Work", "Other", "o")
         ed = self._open("Work", "Plan")
+        other = self._open("Work", "Other")
+        self.frame.show_note(ed)
         ed.go_neighbour(1)
         self.assertTrue(_pump(lambda: self.ctx.open_editor("Work", "Zebra") is not None))
         self.assertIsNone(self.ctx.open_editor("Work", "Plan"))
         z = self.ctx.open_editor("Work", "Zebra")
         _pump(lambda: not z.loading)
-        z.Close()
+        self.assertTrue(_pump(lambda: self.frame.tab_notes() == [z, other]))
+        z.close_note()
+        other.close_note()
 
     def test_closing_the_main_window_asks_about_unsaved_notes(self):
         from notebooklibrary import ui_common as C

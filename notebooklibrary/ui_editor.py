@@ -11,9 +11,10 @@ Made for reading and searching long notes with a screen reader:
     reading mode (read-only), and "where am I" with percent.
   * No buttons to tab through: Save, Save and done and Close (and every other command)
     are in a popup note menu. Open it with F10, the Applications key or Shift+F10.
-  * A note is a window of its own (with its own taskbar button and Alt+Tab entry), not a
-    dialog that locks the main window. Going to another program and back never leaves a
-    window disabled or hidden, the main window stays usable, and several notes can be open.
+  * A note is a pane (NotePanel). By default it opens as a tab in the main window, next to
+    the tree (one window in Alt+Tab, F6 moves between the tree and the note, Control+Tab
+    between notes). In Settings it can open in a window of its own instead (NoteFrame),
+    with its own taskbar button and Alt+Tab entry. Neither locks the main window.
 """
 import sys
 import threading
@@ -46,18 +47,22 @@ def _set_undo_limit(ctrl, steps):
 INDEX_NOTICE_CHARS = 2000000  # searching a note bigger than this says "searching" first
 
 
-class NoteEditor(wx.Frame):
-    def __init__(self, ctx, notebook, title, text, find=None, cursor_end=True,
+class NotePanel(wx.Panel):
+    def __init__(self, parent, host, ctx, notebook, title, text, find=None, cursor_end=True,
                  position=None, reading=False, on_closed=None):
         """`text` is the note text, or None for a large note that must be loaded in the background.
 
+        `host` holds the pane: a NoteFrame (a window of its own) or the main window's tabs.
+        It has note_title_changed(note, text), show_note(note), remove_note(note) and,
+        for tabs, other_note(note, step) and focus_tree().
+
         `find` is text to find when the note opens, or a dict of find options (query, case,
-        word, regex) from the search of all notes. `on_closed(editor)` is called after the
-        window has closed; `editor.result` is wx.ID_OK, wx.ID_CANCEL or wx.ID_FORWARD (the
-        person asked for the note in `editor.goto`)."""
-        # No parent: an unowned window is never hidden or minimized together with the main
-        # window, and Windows lists it in the taskbar and in Alt+Tab.
-        super().__init__(None, title=T("editor_title", title), size=(780, 580))
+        word, regex) from the search of all notes. `on_closed(info)` is called after the
+        note has closed; `info.result` is wx.ID_OK, wx.ID_CANCEL or wx.ID_FORWARD (the
+        person asked for the note in `info.goto`)."""
+        super().__init__(parent)
+        self.host = host
+        self.title_text = T("editor_title", title)
         self.ctx = ctx
         self.storage = ctx.storage         # the notes folder this note lives in, even if the
                                            # folder in Settings is changed while it is open
@@ -90,7 +95,7 @@ class NoteEditor(wx.Frame):
             self.find_opts["query"] = find
         self._start = dict(find=bool(self.find_opts["query"]), cursor_end=cursor_end, position=position)
 
-        self.panel = panel = wx.Panel(self)
+        self.panel = panel = self
         label = wx.StaticText(panel, label=T("editor_label"))
         self.text = wx.TextCtrl(panel, style=wx.TE_MULTILINE | wx.TE_RICH2)
         try:
@@ -110,21 +115,15 @@ class NoteEditor(wx.Frame):
         sizer.Add(self.status, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
         sizer.Add(self.gauge, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 8)
         panel.SetSizer(sizer)
-        main = wx.GetApp().GetTopWindow() if wx.GetApp() else None
-        if main is not None and main.IsShown() and not main.IsIconized():
-            self.CentreOnScreen()
-            self.SetPosition(main.GetPosition() + wx.Point(30, 30))
-        else:
-            self.CentreOnScreen()
 
         self.text.Bind(wx.EVT_TEXT, self.on_text)
         self.text.Bind(wx.EVT_CHAR, self.on_char)
         self.text.Bind(wx.EVT_CONTEXT_MENU, lambda e: self.show_menu())
         self.Bind(wx.EVT_CONTEXT_MENU, lambda e: self.show_menu())
         self.Bind(wx.EVT_MENU, self._on_menu)
-        self.Bind(wx.EVT_CLOSE, self.on_close)
+        # key events go up from the focused control to its parents: the pane sees every key
+        # typed in it, before the main window's menu shortcuts
         self.Bind(wx.EVT_CHAR_HOOK, self.on_key)
-        self.Bind(wx.EVT_ACTIVATE, self.on_activate)
         self._autosaving = False
         self._autosave_failed = False
 
@@ -150,7 +149,14 @@ class NoteEditor(wx.Frame):
             key = "editor_title_reading"
         else:
             key = "editor_title"
-        self.SetTitle(T(key, self.note_title))
+        self._set_title(T(key, self.note_title))
+
+    def _set_title(self, text):
+        self.title_text = text
+        try:
+            self.host.note_title_changed(self, text)
+        except RuntimeError:
+            pass
 
     def _apply_reading(self):
         self.text.SetEditable(not self.reading)
@@ -182,7 +188,7 @@ class NoteEditor(wx.Frame):
         self.status.Show()
         self.gauge.Show()
         self.panel.Layout()
-        self.SetTitle(T("editor_title_loading", self.note_title))
+        self._set_title(T("editor_title_loading", self.note_title))
         try:
             size_kb = max(1, self.storage.note_size(self.notebook, self.note_title) // 1024)
         except (StorageError, OSError):
@@ -305,7 +311,7 @@ class NoteEditor(wx.Frame):
             return
         try:
             focus = wx.Window.FindFocus()
-            if focus is not None and focus.GetTopLevelParent() is self:
+            if self.contains(focus):
                 return
             if self.loading:
                 self.SetFocus()
@@ -313,6 +319,16 @@ class NoteEditor(wx.Frame):
                 self.text.SetFocus()
         except RuntimeError:
             pass      # the window was closed meanwhile
+
+    def contains(self, win):
+        """True if `win` is this pane or a control in it."""
+        while win is not None:
+            if win is self:
+                return True
+            if win.IsTopLevel():
+                return False
+            win = win.GetParent()
+        return False
 
     def _after_loaded(self):
         """Put the caret in the right place and give the text box the focus."""
@@ -384,10 +400,19 @@ class NoteEditor(wx.Frame):
         shift = event.ShiftDown()
         alt = event.AltDown()
         if key == wx.WXK_ESCAPE and not event.ControlDown() and not alt and not shift:
-            self.Close()
+            self.close_note()
+            return
+        if ctrl and not shift and key == ord("W"):
+            self.close_note()
             return
         if (key == wx.WXK_F10 and not ctrl and not alt) or key == wx.WXK_WINDOWS_MENU:
             self.show_menu()
+            return
+        if key == wx.WXK_F6 and not ctrl and not alt and hasattr(self.host, "focus_tree"):
+            self.host.focus_tree()          # to the list of notes in the same window
+            return
+        if ctrl and key == wx.WXK_TAB and hasattr(self.host, "other_note"):
+            self.host.other_note(self, -1 if shift else 1)
             return
         if self.loading:
             event.Skip()          # while loading only Escape, the menu and Alt+F4 work
@@ -431,25 +456,46 @@ class NoteEditor(wx.Frame):
         else:
             event.Skip()
 
-    def on_close(self, event):
-        if self._closed:
-            event.Skip()
+    def run_shortcut(self, name):
+        """A shortcut the main window's menu caught while the keyboard was in this note."""
+        if self.loading or self._closed:
             return
+        if name == "find":
+            self.find_dialog(replace=False)
+        elif name == "insert_datetime":
+            self.insert_text(self.ctx.datetime_str())
+        elif name == "next_bookmark":
+            self.goto_bookmark(1)
+        elif name == "speak_info":
+            self.speak_info()
+
+    def close_note(self):
+        """Close the note, asking about unsaved changes. Returns False if the person
+        chose Cancel (or saving failed) and the note stays open."""
+        if self._closed:
+            return True
         if self.loading:
             self._cancel_load = True
             self._end(wx.ID_CANCEL)
-            return
+            return True
         if self.modified:
             answer = C.ask_save_changes(self, T("ask_save_changes"), T("save_changes_title"))
             if answer == "cancel":
-                if event.CanVeto():
-                    event.Veto()
-                return
+                wx.CallAfter(self.restore_focus)
+                return False
             if answer == "save" and not self.save():
-                if event.CanVeto():
-                    event.Veto()
-                return
+                return False
         self._finish(wx.ID_CANCEL)
+        return True
+
+    def on_close(self, event):
+        """The window of a note in a window of its own is being closed (Alt+F4)."""
+        if self._closed:
+            event.Skip()
+            return
+        # a note that closes destroys its window itself (remove_note)
+        if not self.close_note() and event.CanVeto():
+            event.Veto()
 
     def _stop_timer(self):
         if self.timer is not None:
@@ -477,8 +523,7 @@ class NoteEditor(wx.Frame):
         if self.ctx.editors.get(self.key) is self:
             del self.ctx.editors[self.key]
         callback = self.on_closed
-        self.Hide()
-        self.Destroy()
+        self.host.remove_note(self)
         if callback is not None:
             wx.CallAfter(callback, info)
 
@@ -490,10 +535,7 @@ class NoteEditor(wx.Frame):
         """Show this note again (it may be minimized or behind other programs)."""
         if self._closed:
             return
-        if self.IsIconized():
-            self.Iconize(False)
-        self.Show()
-        self.Raise()
+        self.host.show_note(self)
         wx.CallAfter(self.restore_focus)
 
     def search_for(self, find):
@@ -625,7 +667,7 @@ class NoteEditor(wx.Frame):
             pass
 
     def _menu_close(self):
-        self.Close()
+        self.close_note()
 
     # ---------- actions ----------
     def _may_write_rtf(self, quiet):
@@ -1004,3 +1046,37 @@ class NoteEditor(wx.Frame):
                 return
         self.goto = (self.notebook, title)
         self._finish(wx.ID_FORWARD)
+
+
+class NoteFrame(wx.Frame):
+    """A note in a window of its own (Settings, Notes: open notes in separate windows)."""
+
+    def __init__(self, ctx, notebook, title, text, **kwargs):
+        # No parent: an unowned window is never hidden or minimized together with the main
+        # window, and Windows lists it in the taskbar and in Alt+Tab.
+        super().__init__(None, title=T("editor_title", title), size=(780, 580))
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        self.SetSizer(sizer)
+        self.note = NotePanel(self, self, ctx, notebook, title, text, **kwargs)
+        sizer.Add(self.note, 1, wx.EXPAND)
+        self.Layout()
+        main = wx.GetApp().GetTopWindow() if wx.GetApp() else None
+        self.CentreOnScreen()
+        if main is not None and main.IsShown() and not main.IsIconized():
+            self.SetPosition(main.GetPosition() + wx.Point(30, 30))
+        self.Bind(wx.EVT_CLOSE, self.note.on_close)
+        self.Bind(wx.EVT_ACTIVATE, self.note.on_activate)
+
+    # ----- host of the note -----
+    def note_title_changed(self, note, text):
+        self.SetTitle(text)
+
+    def show_note(self, note):
+        if self.IsIconized():
+            self.Iconize(False)
+        self.Show()
+        self.Raise()
+
+    def remove_note(self, note):
+        self.Hide()
+        self.Destroy()

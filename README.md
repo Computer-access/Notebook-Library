@@ -14,6 +14,9 @@ Notes are ordinary files that stay yours, readable with any other program:
 * **Notebooks and notes in one tree.** The Applications key, Shift+F10 or a right click on a
   note opens a menu: open it in Notepad, WordPad, the default program or a program you choose,
   show it in its folder, copy its path, rename, move, export, delete.
+* **One window.** A note opens as a tab beside the tree, so Alt+Tab lists Notebook Library once.
+  F6 moves between the tree and the note, Control+Tab between open notes, Escape or Control+W
+  closes a note. Notes can open in windows of their own instead (Settings, Notes).
 * **Today's note** (Control+T), made for you with today's date. **Quick note** (Control+Q, or
   Control+Alt+N from any program) adds one line with the time to today's note.
 * **Text and RTF notes.** `.txt` by default; `.rtf` files in the notes folder are notes too, and
@@ -84,7 +87,7 @@ notebooklibrary/
   textutil.py               text positions for the Windows text box
   i18n.py                   every word the program says, in English, Hindi and Kannada
   ui_main.py                main window: tree, menus, import / export
-  ui_editor.py              note editor and its note menu
+  ui_editor.py              note editor (a tab, or a window of its own) and its note menu
   ui_dialogs.py             Find, Search, Trash and Settings windows
   ui_common.py              small shared dialogs
   speech.py, sounds.py      screen reader output and sound effects
