@@ -671,6 +671,7 @@ class SettingsDialog(wx.Dialog):
         self.remember = self._check(panel, sizer, T("set_remember"), s["remember_position"])
         self.quick_stamp = self._check(panel, sizer, T("set_quick_stamp"), s["quick_timestamp"])
         self.reading_default = self._check(panel, sizer, T("set_reading_default"), s["open_reading_mode"])
+        self.note_windows = self._check(panel, sizer, T("set_note_windows"), s["note_windows"])
 
         labels = [T("autosave_off"), T("autosave_1")] + [T("autosave_n", n) for n in self.AUTOSAVE[2:]]
         self.autosave = self._field(panel, sizer, T("set_autosave"), lambda: wx.Choice(panel, choices=labels))
@@ -745,6 +746,7 @@ class SettingsDialog(wx.Dialog):
         s["autosave_minutes"] = self.AUTOSAVE[self.autosave.GetSelection()]
         s["font_size"] = self.font_size.GetValue()
         s["open_reading_mode"] = self.reading_default.GetValue()
+        s["note_windows"] = self.note_windows.GetValue()
         s["sound_volume"] = max(10, min(100, self.volume.GetValue()))
         s["speak"] = self.speak.GetValue()
         s["sounds"] = self.sounds.GetValue()

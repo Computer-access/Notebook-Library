@@ -458,6 +458,8 @@ STRINGS = {
         "Notebooks have a menu too. Control+F searches all notes; the search box remembers earlier searches (Up and Down arrow).\n\n"
         "THE MAIN WINDOW\n"
         "The first thing you reach is the list of notebooks and notes. Use Up and Down to move. Use Right to open a notebook and Left to close it. Press Enter on a note to open it. After the list there is a details box and three buttons. Use the Alt key to reach the menus.\n\n"
+        "ONE WINDOW\n"
+        "A note opens as a tab beside the list, in the same window, so Alt+Tab shows Notebook Library only once. Press F6 to move between the list and the open note. Press Control+Tab or Control+Shift+Tab to go to the next or previous open note. Press Escape or Control+W to close the note. If you prefer every note in a window of its own, choose it in Settings, Notes.\n\n"
         "WRITING A NOTE\n"
         "Press F5 to add the date and time. Press Control+D to add only the date. Press Control+I to hear where you are. Press Control+F to find a word in the note, then F3 for the next one. Press Control+G to go to a line number. If you close a note with unsaved changes, the program asks you first.\n\n"
         "THE NOTE MENU\n"
@@ -497,6 +499,8 @@ STRINGS = {
         "नोटबुक का भी मेनू है। Control+F सभी नोट में खोजता है; खोज बॉक्स पिछली खोजें याद रखता है (ऊपर और नीचे तीर)।\n\n"
         "मुख्य विंडो\n"
         "सबसे पहले नोटबुक और नोट की सूची मिलती है। ऊपर-नीचे तीर से चलें। नोटबुक खोलने के लिए दायाँ तीर और बंद करने के लिए बायाँ तीर दबाएँ। नोट खोलने के लिए उस पर Enter दबाएँ। सूची के बाद विवरण का डिब्बा और तीन बटन हैं। मेन्यू तक पहुँचने के लिए Alt कुंजी दबाएँ।\n\n"
+        "एक ही विंडो\n"
+        "नोट उसी विंडो में, सूची के बगल में एक टैब के रूप में खुलता है, इसलिए Alt+Tab में नोटबुक लाइब्रेरी एक ही बार दिखती है। सूची और खुले नोट के बीच जाने के लिए F6 दबाएँ। अगले या पिछले खुले नोट पर जाने के लिए Control+Tab या Control+Shift+Tab दबाएँ। नोट बंद करने के लिए Escape या Control+W दबाएँ। अगर आप हर नोट अलग विंडो में चाहते हैं, तो सेटिंग्स, नोट में इसे चुनें।\n\n"
         "नोट लिखना\n"
         "तारीख़ और समय जोड़ने के लिए F5 दबाएँ। केवल तारीख़ के लिए Control+D दबाएँ। आप कहाँ हैं यह सुनने के लिए Control+I दबाएँ। नोट में कोई शब्द खोजने के लिए Control+F दबाएँ, फिर अगला पाने के लिए F3। किसी पंक्ति संख्या पर जाने के लिए Control+G दबाएँ। अगर बिना सहेजे बदलाव के साथ नोट बंद करें, तो प्रोग्राम पहले पूछेगा।\n\n"
         "नोट का मेनू\n"
@@ -536,6 +540,8 @@ STRINGS = {
         "ನೋಟ್‌ಬುಕ್‌ಗಳಿಗೂ ಮೆನು ಇದೆ. Control+F ಎಲ್ಲಾ ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ ಹುಡುಕುತ್ತದೆ; ಹುಡುಕುವ ಪೆಟ್ಟಿಗೆ ಹಿಂದಿನ ಹುಡುಕಾಟಗಳನ್ನು ನೆನಪಿಡುತ್ತದೆ (ಮೇಲಿನ ಮತ್ತು ಕೆಳಗಿನ ಬಾಣ).\n\n"
         "ಮುಖ್ಯ ವಿಂಡೋ\n"
         "ಮೊದಲು ನೋಟ್‌ಬುಕ್‌ಗಳು ಮತ್ತು ಟಿಪ್ಪಣಿಗಳ ಪಟ್ಟಿ ಸಿಗುತ್ತದೆ. ಮೇಲೆ-ಕೆಳಗೆ ಬಾಣಗಳಿಂದ ಚಲಿಸಿ. ನೋಟ್‌ಬುಕ್ ತೆರೆಯಲು ಬಲ ಬಾಣ, ಮುಚ್ಚಲು ಎಡ ಬಾಣ ಒತ್ತಿ. ಟಿಪ್ಪಣಿ ತೆರೆಯಲು ಅದರ ಮೇಲೆ Enter ಒತ್ತಿ. ಪಟ್ಟಿಯ ನಂತರ ವಿವರಗಳ ಪೆಟ್ಟಿಗೆ ಮತ್ತು ಮೂರು ಬಟನ್‌ಗಳಿವೆ. ಮೆನುಗಳನ್ನು ತಲುಪಲು Alt ಕೀ ಒತ್ತಿ.\n\n"
+        "ಒಂದೇ ವಿಂಡೋ\n"
+        "ಟಿಪ್ಪಣಿ ಅದೇ ವಿಂಡೋದಲ್ಲಿ, ಪಟ್ಟಿಯ ಪಕ್ಕದಲ್ಲಿ ಒಂದು ಟ್ಯಾಬ್ ಆಗಿ ತೆರೆಯುತ್ತದೆ. ಹಾಗಾಗಿ Alt+Tab ನಲ್ಲಿ ನೋಟ್‌ಬುಕ್ ಲೈಬ್ರರಿ ಒಂದೇ ಬಾರಿ ಕಾಣುತ್ತದೆ. ಪಟ್ಟಿ ಮತ್ತು ತೆರೆದಿರುವ ಟಿಪ್ಪಣಿಯ ನಡುವೆ ಹೋಗಲು F6 ಒತ್ತಿ. ಮುಂದಿನ ಅಥವಾ ಹಿಂದಿನ ತೆರೆದ ಟಿಪ್ಪಣಿಗೆ ಹೋಗಲು Control+Tab ಅಥವಾ Control+Shift+Tab ಒತ್ತಿ. ಟಿಪ್ಪಣಿ ಮುಚ್ಚಲು Escape ಅಥವಾ Control+W ಒತ್ತಿ. ಪ್ರತಿ ಟಿಪ್ಪಣಿ ಬೇರೆ ವಿಂಡೋದಲ್ಲಿ ಬೇಕಿದ್ದರೆ, ಸೆಟ್ಟಿಂಗ್ಸ್, ಟಿಪ್ಪಣಿಗಳು ಎಂಬಲ್ಲಿ ಅದನ್ನು ಆರಿಸಿ.\n\n"
         "ಟಿಪ್ಪಣಿ ಬರೆಯುವುದು\n"
         "ದಿನಾಂಕ ಮತ್ತು ಸಮಯ ಸೇರಿಸಲು F5 ಒತ್ತಿ. ಕೇವಲ ದಿನಾಂಕಕ್ಕೆ Control+D ಒತ್ತಿ. ನೀವು ಎಲ್ಲಿದ್ದೀರಿ ಎಂದು ಕೇಳಲು Control+I ಒತ್ತಿ. ಟಿಪ್ಪಣಿಯಲ್ಲಿ ಪದ ಹುಡುಕಲು Control+F ಒತ್ತಿ, ಮುಂದಿನದಕ್ಕೆ F3. ಸಾಲು ಸಂಖ್ಯೆಗೆ ಹೋಗಲು Control+G ಒತ್ತಿ. ಉಳಿಸದ ಬದಲಾವಣೆಗಳೊಂದಿಗೆ ಟಿಪ್ಪಣಿ ಮುಚ್ಚಿದರೆ, ಪ್ರೋಗ್ರಾಂ ಮೊದಲು ಕೇಳುತ್ತದೆ.\n\n"
         "ಟಿಪ್ಪಣಿಯ ಮೆನು\n"
@@ -583,6 +589,9 @@ STRINGS = {
         "Control+S: save\n"
         "Control+Enter: save and close\n"
         "Escape: close. It asks if there are unsaved changes.\n"
+        "Control+W: close the note\n"
+        "F6: between the list of notes and the open note\n"
+        "Control+Tab and Control+Shift+Tab: next and previous open note\n"
         "F5: add date and time\n"
         "Control+D: add the date\n"
         "Control+I: say the line, column, word count and character count\n"
@@ -627,6 +636,9 @@ STRINGS = {
         "Control+S: सहेजें\n"
         "Control+Enter: सहेजें और बंद करें\n"
         "Escape: बंद करें। बिना सहेजे बदलाव हों तो पूछता है।\n"
+        "Control+W: नोट बंद करें\n"
+        "F6: नोट की सूची और खुले नोट के बीच\n"
+        "Control+Tab और Control+Shift+Tab: अगला और पिछला खुला नोट\n"
         "F5: तारीख़ और समय जोड़ें\n"
         "Control+D: तारीख़ जोड़ें\n"
         "Control+I: पंक्ति, कॉलम, शब्द संख्या और अक्षर संख्या बोलें\n"
@@ -671,6 +683,9 @@ STRINGS = {
         "Control+S: ಉಳಿಸಿ\n"
         "Control+Enter: ಉಳಿಸಿ ಮುಚ್ಚಿ\n"
         "Escape: ಮುಚ್ಚಿ. ಉಳಿಸದ ಬದಲಾವಣೆಗಳಿದ್ದರೆ ಕೇಳುತ್ತದೆ.\n"
+        "Control+W: ಟಿಪ್ಪಣಿ ಮುಚ್ಚಿ\n"
+        "F6: ಟಿಪ್ಪಣಿಗಳ ಪಟ್ಟಿ ಮತ್ತು ತೆರೆದ ಟಿಪ್ಪಣಿಯ ನಡುವೆ\n"
+        "Control+Tab ಮತ್ತು Control+Shift+Tab: ಮುಂದಿನ ಮತ್ತು ಹಿಂದಿನ ತೆರೆದ ಟಿಪ್ಪಣಿ\n"
         "F5: ದಿನಾಂಕ ಮತ್ತು ಸಮಯ ಸೇರಿಸಿ\n"
         "Control+D: ದಿನಾಂಕ ಸೇರಿಸಿ\n"
         "Control+I: ಸಾಲು, ಕಾಲಮ್, ಪದಗಳ ಸಂಖ್ಯೆ ಮತ್ತು ಅಕ್ಷರಗಳ ಸಂಖ್ಯೆ ಹೇಳಿ\n"
@@ -801,6 +816,22 @@ STRINGS = {
         "Open notes in reading mode (read-only, &O)",
         "नोट पढ़ने की स्थिति में खोलें (केवल पढ़ना) (&O)",
         "ಟಿಪ್ಪಣಿಗಳನ್ನು ಓದುವ ಮೋಡ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ (ಓದಲು ಮಾತ್ರ) (&O)"),
+    "set_note_windows": (
+        "Open each note in a &window of its own (instead of a tab in the main window)",
+        "हर नोट अलग विंडो में खोलें (मुख्य विंडो के टैब की जगह) (&W)",
+        "ಪ್ರತಿ ಟಿಪ್ಪಣಿಯನ್ನು ಬೇರೆ ವಿಂಡೋದಲ್ಲಿ ತೆರೆಯಿರಿ (ಮುಖ್ಯ ವಿಂಡೋದ ಟ್ಯಾಬ್ ಬದಲು) (&W)"),
+    "msg_only_open_note": (
+        "This is the only open note.",
+        "यही एकमात्र खुला नोट है।",
+        "ಇದೊಂದೇ ತೆರೆದಿರುವ ಟಿಪ್ಪಣಿ."),
+    "msg_no_open_note": (
+        "No note is open.",
+        "कोई नोट खुला नहीं है।",
+        "ಯಾವ ಟಿಪ್ಪಣಿಯೂ ತೆರೆದಿಲ್ಲ."),
+    "msg_settings_next_start": (
+        "Settings saved. The notes stay open; the new settings apply when the program starts next time.",
+        "सेटिंग्स सहेजी गईं। नोट खुले रहेंगे; नई सेटिंग्स प्रोग्राम अगली बार शुरू होने पर लागू होंगी।",
+        "ಸೆಟ್ಟಿಂಗ್ಸ್ ಉಳಿಸಲಾಗಿದೆ. ಟಿಪ್ಪಣಿಗಳು ತೆರೆದೇ ಇರುತ್ತವೆ; ಹೊಸ ಸೆಟ್ಟಿಂಗ್ಸ್ ಮುಂದಿನ ಬಾರಿ ಪ್ರೋಗ್ರಾಂ ಶುರುವಾದಾಗ ಅನ್ವಯಿಸುತ್ತವೆ."),
     "set_volume": ("Sound &volume (10 to 100):", "ध्वनि की तीव्रता (10 से 100) (&V):", "ಶಬ್ದದ ಗಟ್ಟಿತನ (10 ರಿಂದ 100) (&V):"),
     "snd_autosave": ("Automatic saving (very soft)", "अपने आप सहेजना (बहुत धीमी)", "ತಾನಾಗಿ ಉಳಿಸುವುದು (ಬಹಳ ಮೃದು)"),
     "snd_wrap": ("Search or bookmark wrapped around", "खोज या बुकमार्क फिर शुरू से हुआ", "ಹುಡುಕಾಟ ಅಥವಾ ಬುಕ್‌ಮಾರ್ಕ್ ಮತ್ತೆ ಆರಂಭದಿಂದ ಶುರುವಾಯಿತು"),

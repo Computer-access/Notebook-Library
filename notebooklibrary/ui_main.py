@@ -1,5 +1,11 @@
 # -*- coding: utf-8 -*-
-"""The main window: a tree of notebooks and notes."""
+"""The main window: a tree of notebooks and notes, and the open notes as tabs beside it.
+
+One window holds everything, so Alt+Tab lists Notebook Library once:
+  * F6 moves between the list of notes and the open note,
+  * Control+Tab and Control+Shift+Tab go to the next and previous open note,
+  * Escape or Control+W closes the note.
+In Settings, Notes, notes can open in windows of their own instead (as before 2.5)."""
 import os
 import subprocess
 from datetime import datetime
@@ -11,7 +17,7 @@ from .config import APP_NAME, APP_VERSION
 from .i18n import T
 from .storage import LARGE_NOTE_BYTES, StorageError, clean_name
 from .ui_dialogs import SearchDialog, SettingsDialog, TrashDialog
-from .ui_editor import NoteEditor
+from .ui_editor import NoteFrame, NotePanel
 
 HOTKEY_ID = 1
 
@@ -43,11 +49,13 @@ class MainFrame(wx.Frame):
         self._hotkey_ok = False
         self._closing = False
         self._details_timer = None
+        self._tab_index = {}               # where a closed tab was, for the next note
 
         self._build_menu()
         self._build_ui()
         self.Bind(wx.EVT_CLOSE, self.on_close)
         self.Bind(wx.EVT_HOTKEY, self.on_hotkey)
+        self.Bind(wx.EVT_CHAR_HOOK, self.on_key)
         self.Centre()
         self.refresh_tree(select)
         self.register_hotkey()
@@ -118,6 +126,10 @@ class MainFrame(wx.Frame):
         font.SetPointSize(max(10, self.ctx.settings["font_size"]))
         self.tree.SetFont(font)
 
+        # the open notes: one tab each, shown when the first note opens
+        self.tabs = wx.Notebook(panel)
+        self.tabs.Hide()
+
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(label_tree, 0, wx.LEFT | wx.TOP, 8)
         sizer.Add(self.tree, 1, wx.ALL | wx.EXPAND, 8)
@@ -125,7 +137,12 @@ class MainFrame(wx.Frame):
         sizer.Add(self.info, 0, wx.ALL | wx.EXPAND, 8)
         sizer.Add(C.button_row(self.btn_today, self.btn_quick, self.btn_exit),
                   0, wx.ALIGN_RIGHT | wx.ALL, 4)
-        panel.SetSizer(sizer)
+        outer = wx.BoxSizer(wx.HORIZONTAL)
+        outer.Add(sizer, 1, wx.EXPAND)
+        outer.Add(self.tabs, 2, wx.EXPAND | wx.ALL, 8)
+        panel.SetSizer(outer)
+        self.main_panel = panel
+        self.tabs.Bind(wx.EVT_NOTEBOOK_PAGE_CHANGED, self.on_tab_changed)
 
         self.tree.Bind(wx.EVT_TREE_SEL_CHANGED, self.on_sel_changed)
         self.tree.Bind(wx.EVT_TREE_ITEM_ACTIVATED, self.on_open_selected)
@@ -321,10 +338,11 @@ class MainFrame(wx.Frame):
         self.refresh_tree(("note", nb, created))
         self.open_note(nb, created)
 
-    def open_note(self, nb, title, find=None, cursor_end=None):
-        """Open a note in a window of its own. The main window stays usable, and going to
-        another program and back never leaves a window disabled. A note that is open already
-        is brought to the front. Large notes are loaded by the editor in the background.
+    def open_note(self, nb, title, find=None, cursor_end=None, tab_index=None):
+        """Open a note as a tab beside the tree (or, if Settings say so, in a window of its
+        own). The list of notes stays usable, and going to another program and back never
+        leaves a window disabled. A note that is open already is brought to the front.
+        Large notes are loaded by the editor in the background.
 
         `find` is text to find, or find options from the search of all notes."""
         ctx = self.ctx
@@ -354,24 +372,167 @@ class MainFrame(wx.Frame):
         if not find and ctx.settings["remember_position"]:
             position = st.get_position(nb, title)
         ctx.play("open_note")
-        editor = NoteEditor(ctx, nb, title, text, find, use_end, position,
-                            reading=ctx.settings["open_reading_mode"], on_closed=_editor_closed)
+        options = dict(find=find, cursor_end=use_end, position=position,
+                       reading=ctx.settings["open_reading_mode"], on_closed=_editor_closed)
+        if ctx.settings["note_windows"]:
+            window = NoteFrame(ctx, nb, title, text, **options)
+            editor = window.note
+            ctx.editors[(nb, title)] = editor
+            window.Show()
+            window.Raise()
+            return editor
+        self._show_tabs(True)
+        editor = NotePanel(self.tabs, self, ctx, nb, title, text, **options)
         ctx.editors[(nb, title)] = editor
-        editor.Show()
-        editor.Raise()
+        count = self.tabs.GetPageCount()
+        if tab_index is not None and 0 <= tab_index < count:
+            self.tabs.InsertPage(tab_index, editor, editor.title_text, select=True)
+        else:
+            self.tabs.AddPage(editor, editor.title_text, select=True)
+        if self.IsIconized():
+            self.Iconize(False)
+        self.Raise()
+        wx.CallAfter(editor.restore_focus)
         return editor
 
-    def on_editor_closed(self, info):
-        """A note window closed (`info` has key, result and goto): open the note it asked
-        for (previous or next note), or come back to the note in the tree."""
+    # ================= open notes as tabs =================
+    def tab_notes(self):
+        """The notes open as tabs in this window, from left to right."""
+        return [self.tabs.GetPage(i) for i in range(self.tabs.GetPageCount())]
+
+    def current_note(self):
+        """The note in the selected tab, or None."""
+        if not self.tabs.IsShown():
+            return None
+        page = self.tabs.GetCurrentPage()
+        return page if isinstance(page, NotePanel) and not page._closed else None
+
+    def _note_with_focus(self):
+        """The tab note that has the keyboard focus, or None (the tree, a note window)."""
+        page = self.current_note()
+        if page is not None and page.contains(wx.Window.FindFocus()):
+            return page
+        return None
+
+    def _show_tabs(self, show):
+        if show == self.tabs.IsShown():
+            return
+        self.tabs.Show(show)
+        if show and not self.IsMaximized():
+            # make room for the note beside the tree
+            width, height = self.GetSize()
+            if width < 1000:
+                try:
+                    area = wx.Display(max(0, wx.Display.GetFromWindow(self))).GetClientArea()
+                    width = min(1100, area.width)
+                except Exception:
+                    width = 1000
+                self.SetSize(width, max(height, 600))
+        self.main_panel.Layout()
+
+    def note_title_changed(self, note, text):
+        index = self.tabs.FindPage(note)
+        if index != wx.NOT_FOUND:
+            self.tabs.SetPageText(index, text)
+
+    def show_note(self, note):
+        index = self.tabs.FindPage(note)
+        if index != wx.NOT_FOUND and self.tabs.GetSelection() != index:
+            self.tabs.SetSelection(index)
+        if self.IsIconized():
+            self.Iconize(False)
+        self.Raise()
+
+    def remove_note(self, note):
+        """The note has closed: its tab goes (after the event that closed it has ended)."""
+        index = self.tabs.FindPage(note)
+        if index != wx.NOT_FOUND:
+            self._tab_index[note.key] = index
+        note.Hide()
+        wx.CallAfter(self._delete_tab, note)
+
+    def _delete_tab(self, note):
+        try:
+            index = self.tabs.FindPage(note)
+            if index != wx.NOT_FOUND:
+                self.tabs.DeletePage(index)
+            if self.tabs.GetPageCount() == 0:
+                self._show_tabs(False)
+        except RuntimeError:
+            pass          # the main window was closed meanwhile
+
+    def other_note(self, note, step):
+        """Control+Tab: the next (step 1) or previous (step -1) open note."""
+        count = self.tabs.GetPageCount()
+        if count < 2:
+            self.ctx.play("wrap")
+            self.ctx.say(T("msg_only_open_note"))
+            return
+        index = self.tabs.FindPage(note) if note is not None else self.tabs.GetSelection()
+        index = (max(0, index) + step) % count
+        self.tabs.SetSelection(index)
+        self.focus_note()
+
+    def focus_note(self):
+        """F6 from the tree: the keyboard goes into the open note."""
+        page = self.current_note()
+        if page is None:
+            self.ctx.say(T("msg_no_open_note"))
+            return False
+        if page.loading:
+            page.SetFocus()
+        else:
+            page.text.SetFocus()
+        wx.CallAfter(self.ctx.say, page.title_text, False)
+        return True
+
+    def focus_tree(self):
+        """F6 from a note: the keyboard goes to the list of notes."""
+        self.tree.SetFocus()
+
+    def on_tab_changed(self, event):
+        event.Skip()
         if self._closing:
             return
+        page = self.current_note()
+        # going along the row of tabs with the arrow keys: the keyboard stays there
+        if page is not None and wx.Window.FindFocus() is not self.tabs:
+            wx.CallAfter(page.restore_focus)
+
+    def on_key(self, event):
+        """Keys of the main window outside the notes (a note handles its own keys first)."""
+        key = event.GetKeyCode()
+        ctrl = event.ControlDown() and not event.AltDown()
+        if key == wx.WXK_F6 and not event.ControlDown() and not event.AltDown() \
+                and self.current_note() is not None:
+            if self._note_with_focus() is None:
+                self.focus_note()
+            else:
+                self.focus_tree()
+            return
+        if ctrl and key == wx.WXK_TAB and self.current_note() is not None \
+                and self._note_with_focus() is None and wx.Window.FindFocus() is not self.tabs:
+            self.focus_note()
+            return
+        event.Skip()
+
+    def on_editor_closed(self, info):
+        """A note closed (`info` has key, result and goto): open the note it asked for
+        (previous or next note, in the same place), or go to the next open note, or come
+        back to the note in the tree."""
+        if self._closing:
+            return
+        tab_index = self._tab_index.pop(tuple(info.key), None)
         if info.result == wx.ID_FORWARD and info.goto:
-            self.open_note(*info.goto)
+            self.open_note(*info.goto, tab_index=tab_index)
             return
         if not self.IsEnabled():           # a dialog is open somewhere: leave it alone
             return
         self.refresh_tree(("note",) + tuple(info.key))
+        if tab_index is not None and self.current_note() is not None:
+            # a tab closed and others are open: the keyboard goes to the note now shown
+            self.focus_note()
+            return
         if self.IsIconized():
             self.Iconize(False)
         self.Raise()
@@ -533,7 +694,18 @@ class MainFrame(wx.Frame):
             self.ctx.say(T("msg_close_note_first"))
         return busy
 
+    def _note_shortcut(self, name):
+        """A menu shortcut of this window that is also a note shortcut (F2, F5, Control+F,
+        Control+I) goes to the note when the keyboard is in it."""
+        note = self._note_with_focus()
+        if note is None:
+            return False
+        note.run_shortcut(name)
+        return True
+
     def on_rename(self, event=None):
+        if self._note_shortcut("next_bookmark"):
+            return
         key = self._key()
         if not key or self._is_open(key):
             return
@@ -558,6 +730,8 @@ class MainFrame(wx.Frame):
         self.tree.SetFocus()
 
     def on_delete(self, event=None):
+        if self._note_with_focus() is not None:
+            return        # Delete in a note deletes text (the text box gets it itself)
         key = self._key()
         if not key or self._is_open(key):
             return
@@ -607,6 +781,8 @@ class MainFrame(wx.Frame):
         self.tree.SetFocus()
 
     def on_refresh(self, event=None):
+        if self._note_shortcut("insert_datetime"):
+            return
         self.refresh_tree()
         self.ctx.say(T("msg_refreshed"))
         self.tree.SetFocus()
@@ -678,6 +854,8 @@ class MainFrame(wx.Frame):
 
     # ================= search =================
     def on_search(self, event=None):
+        if self._note_shortcut("find"):
+            return
         dlg = SearchDialog(self, self.ctx, self._current_notebook())
         result = self._modal(dlg)
         chosen, find = dlg.chosen, dlg.find_options()
@@ -734,6 +912,8 @@ class MainFrame(wx.Frame):
         self.tree.SetFocus()
 
     def on_import(self, event=None):
+        if self._note_shortcut("speak_info"):
+            return
         if self.ctx.editors:
             self.ctx.play("error")
             self.ctx.say(T("msg_close_notes_first"))
@@ -812,10 +992,16 @@ class MainFrame(wx.Frame):
         dlg = SettingsDialog(self, self.ctx)
         result = self._modal(dlg)
         dlg.Destroy()
-        if result == wx.ID_OK:
-            wx.CallAfter(wx.GetApp().rebuild_frame, self._key())
-        else:
+        if result != wx.ID_OK:
             self.tree.SetFocus()
+            return
+        # The window is built again (new language, font size). Notes open as tabs are part
+        # of it: they close first (asking about unsaved changes) and open again afterwards.
+        reopen = [note.key for note in self.tab_notes()]
+        if reopen and not self.close_notes():
+            self.ctx.say(T("msg_settings_next_start"))
+            return
+        wx.CallAfter(wx.GetApp().rebuild_frame, self._key(), reopen)
 
     def on_help(self, event=None):
         dlg = C.TextViewer(self, T("help_title"), T("help_text"))
@@ -879,7 +1065,7 @@ class MainFrame(wx.Frame):
         Returns False if the person chose Cancel in one of them."""
         for editor in list(self.ctx.editors.values()):
             try:
-                if not editor.Close():
+                if not editor.close_note():
                     editor.bring_to_front()
                     return False
             except RuntimeError:
