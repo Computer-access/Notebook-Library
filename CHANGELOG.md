@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.6.0
+
+### Closing a note
+* **Control+W closes a note; Escape no longer does**, so a note can't be closed by accident.
+  Escape still stops a large note that is loading. The note menu shows Close with Control+W.
+* **Control+Shift+T opens again the note you closed last** (up to the last ten), also from the
+  File menu: Reopen Closed Note.
+
+### Faster editing
+* **Control+Shift+K deletes the line the caret is on** and says the line you are now on.
+  Control+Z brings it back.
+* **Alt+Up and Alt+Down move the current line** up or down and say the line that moved.
+* **Redo (Control+Y)** is in the note menu's Edit group.
+* All of these are in the note menu (F10), the shortcut list (Shift+F1) and the manuals.
+
 ## 2.5.0
 
 ### One window

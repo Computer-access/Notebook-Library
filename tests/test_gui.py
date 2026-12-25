@@ -320,6 +320,42 @@ class NoteWindowTests(unittest.TestCase):
         ed.on_timer(None)
         self.assertFalse(ed.modified)
 
+    def test_line_editing(self):
+        self.st.create_note("Work", "Lines", "one\ntwo\nthree")
+        ed = self._open("Work", "Lines", cursor_end=False)
+        ed._set_caret(ed._value().index("two"))
+        ed.move_line(-1)                                  # Alt+Up
+        self.assertEqual(ed._value(), "two\none\nthree")
+        self.assertEqual(ed._caret(), 0)
+        ed.move_line(-1)                                  # already the first line
+        self.assertEqual(ed._value(), "two\none\nthree")
+        ed.move_line(1)                                   # Alt+Down
+        ed.move_line(1)
+        self.assertEqual(ed._value(), "one\nthree\ntwo")
+        self.assertEqual(ed._value()[ed._caret():], "two")
+        ed.delete_line()                                  # Control+Shift+K on the last line
+        self.assertEqual(ed._value(), "one\nthree")
+        ed._set_caret(0)
+        ed.delete_line()
+        self.assertEqual(ed._value(), "three")
+        ed.text.Undo()                                    # Control+Z brings the line back
+        ed._pm = None
+        self.assertEqual(ed._value(), "one\nthree")
+        self.assertTrue(ed.modified)
+        ed.modified = False
+        ed.close_note()
+
+    def test_reopen_closed_note(self):
+        ed = self._open("Work", "Plan")
+        self.assertTrue(ed.close_note())
+        self.assertTrue(_pump(lambda: self.ctx.closed_notes == [("Work", "Plan")]))
+        self.frame.on_reopen_closed()                     # Control+Shift+T
+        again = self.ctx.open_editor("Work", "Plan")
+        self.assertIsNotNone(again)
+        _pump(lambda: not again.loading)
+        self.assertEqual(self.ctx.closed_notes, [])
+        again.close_note()
+
 
 if __name__ == "__main__":
     unittest.main()

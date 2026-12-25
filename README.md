@@ -15,15 +15,15 @@ Notes are ordinary files that stay yours, readable with any other program:
   note opens a menu: open it in Notepad, WordPad, the default program or a program you choose,
   show it in its folder, copy its path, rename, move, export, delete.
 * **One window.** A note opens as a tab beside the tree, so Alt+Tab lists Notebook Library once.
-  F6 moves between the tree and the note, Control+Tab between open notes, Escape or Control+W
-  closes a note. Notes can open in windows of their own instead (Settings, Notes).
+  F6 moves between the tree and the note, Control+Tab between open notes, Control+W
+  closes a note and Control+Shift+T opens it again. Notes can open in windows of their own instead (Settings, Notes).
 * **Today's note** (Control+T), made for you with today's date. **Quick note** (Control+Q, or
   Control+Alt+N from any program) adds one line with the time to today's note.
 * **Text and RTF notes.** `.txt` by default; `.rtf` files in the notes folder are notes too, and
   new notes can be saved as RTF (Settings, Notes). Control+O adds an RTF file from anywhere.
 * **An editor built for reading long notes** with a screen reader: very large files load in the
   background with spoken progress, "where am I" (line, column, percent), go to line, bookmarks,
-  reading mode, previous and next note (yesterday and tomorrow for daily notes). All commands are
+  reading mode, delete or move a line (Control+Shift+K, Alt+Up, Alt+Down), previous and next note (yesterday and tomorrow for daily notes). All commands are
   in a note menu: F10 or the Applications key.
 * **Find and replace** with match case and whole word (correct for Kannada and Hindi words), and
   a *Regular expression* mode. Patterns (any digit, start of line, number, date, email, Kannada

@@ -74,6 +74,7 @@ class MainFrame(wx.Frame):
         f = wx.Menu()
         self._add(f, "menu_today", "Ctrl+T", self.on_today)
         self._add(f, "menu_quick", "Ctrl+Q", self.on_quick_note)
+        self._add(f, "menu_reopen", "Ctrl+Shift+T", self.on_reopen_closed)
         self._add(f, "menu_open_rtf", "Ctrl+O", self.on_open_rtf)
         f.AppendSeparator()
         self._add(f, "menu_export_all", "Ctrl+E", self.on_export_all)
@@ -523,6 +524,7 @@ class MainFrame(wx.Frame):
         if self._closing:
             return
         tab_index = self._tab_index.pop(tuple(info.key), None)
+        self._remember_closed(tuple(info.key))
         if info.result == wx.ID_FORWARD and info.goto:
             self.open_note(*info.goto, tab_index=tab_index)
             return
@@ -537,6 +539,26 @@ class MainFrame(wx.Frame):
             self.Iconize(False)
         self.Raise()
         self.tree.SetFocus()
+
+    # ================= reopen a closed note =================
+    def _remember_closed(self, key):
+        closed = self.ctx.closed_notes
+        if key in closed:
+            closed.remove(key)
+        closed.append(key)
+        del closed[:-10]
+
+    def on_reopen_closed(self, event=None):
+        """Control+Shift+T: open again the note closed last (as in a web browser)."""
+        closed = self.ctx.closed_notes
+        while closed:
+            nb, title = closed.pop()
+            if self.ctx.open_editor(nb, title) is None and self.ctx.storage.note_exists(nb, title):
+                self.refresh_tree(("note", nb, title))
+                self.open_note(nb, title)
+                return
+        self.ctx.play("wrap")
+        self.ctx.say(T("msg_nothing_to_reopen"))
 
     def on_open_selected(self, event=None):
         key = self._key()

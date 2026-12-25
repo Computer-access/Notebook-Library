@@ -416,11 +416,16 @@ class NotePanel(wx.Panel):
         ctrl = event.ControlDown() and not event.AltDown()
         shift = event.ShiftDown()
         alt = event.AltDown()
-        if key == wx.WXK_ESCAPE and not event.ControlDown() and not alt and not shift:
-            self.close_note()
-            return
         if ctrl and not shift and key == ord("W"):
             self.close_note()
+            return
+        if key == wx.WXK_ESCAPE and self.loading and not event.ControlDown() and not alt:
+            self.close_note()               # Escape still stops loading a large note
+            return
+        if ctrl and shift and key == ord("T"):
+            reopen = getattr(wx.GetApp(), "frame", None)
+            if reopen is not None:
+                reopen.on_reopen_closed()
             return
         if (key == wx.WXK_F10 and not ctrl and not alt) or key == wx.WXK_WINDOWS_MENU:
             self.show_menu()
@@ -456,6 +461,12 @@ class NotePanel(wx.Panel):
             self.speak_info()
         elif ctrl and not shift and key == ord("R"):
             self.toggle_reading()
+        elif ctrl and shift and key == ord("K"):
+            self.delete_line()
+        elif alt and not event.ControlDown() and not shift and key == wx.WXK_UP:
+            self.move_line(-1)
+        elif alt and not event.ControlDown() and not shift and key == wx.WXK_DOWN:
+            self.move_line(1)
         elif ctrl and shift and key == ord("C"):
             self.copy_line()
         elif ctrl and shift and key == ord("A"):
@@ -611,16 +622,20 @@ class NotePanel(wx.Panel):
 
         add(menu, "mn_save", "Ctrl+S", self.save)
         add(menu, "mn_done", "Ctrl+Enter", self.done)
-        add(menu, "mn_close", "Esc", self._menu_close)
+        add(menu, "mn_close", "Ctrl+W", self._menu_close)
         menu.AppendSeparator()
 
         edit = wx.Menu()
         add(edit, "mn_undo", "Ctrl+Z", self.text.Undo)
+        add(edit, "mn_redo", "Ctrl+Y", self.text.Redo)
         add(edit, "mn_cut", "Ctrl+X", self.text.Cut)
         add(edit, "mn_copy", "Ctrl+C", self.text.Copy)
         add(edit, "mn_paste", "Ctrl+V", self.text.Paste)
         add(edit, "mn_select_all", "Ctrl+A", self.text.SelectAll)
         add(edit, "mn_copy_line", "Ctrl+Shift+C", self.copy_line)
+        add(edit, "mn_delete_line", "Ctrl+Shift+K", self.delete_line)
+        add(edit, "mn_line_up", "Alt+Up", lambda: self.move_line(-1))
+        add(edit, "mn_line_down", "Alt+Down", lambda: self.move_line(1))
         add(edit, "mn_copy_note", "Ctrl+Shift+A", self.copy_all)
         add(edit, "mn_ins_date", "Ctrl+D", lambda: self.insert_text(self.ctx.date_str()))
         add(edit, "mn_ins_datetime", "F5", lambda: self.insert_text(self.ctx.datetime_str()))
@@ -784,6 +799,74 @@ class NotePanel(wx.Panel):
         line = value[start:end]
         if C.copy_to_clipboard(line):
             self.ctx.say(T("msg_line_copied", line) if line else T("msg_blank_line"))
+
+    # ---------- line editing ----------
+    def _line_text(self, index):
+        value = self._value()
+        start, end = textutil.line_bounds(value, index)
+        return value[start:end]
+
+    def _replace_range(self, start, end, new_text, caret):
+        """Replace the text from `start` to `end` (one undo step) and put the caret at `caret`."""
+        pm = self._map()
+        a, b = pm.to_native(start), pm.to_native(end)
+        if new_text:
+            self.text.Replace(a, b, new_text)
+        else:
+            self.text.Remove(a, b)
+        self._pm = None                    # the text changed: positions are worked out again
+        self._set_caret(caret)
+
+    def delete_line(self):
+        """Control+Shift+K: delete the line the caret is on (Control+Z brings it back)."""
+        if self.reading:
+            self.ctx.say(T("msg_reading_blocked"))
+            return
+        value = self._value()
+        start, end = textutil.line_bounds(value, self._caret())
+        if end < len(value):
+            cut_from, cut_to, caret = start, end + 1, start
+        elif start > 0:
+            cut_from, cut_to = start - 1, end      # the last line: its line break goes too
+            caret = textutil.line_bounds(value, start - 1)[0]
+        else:
+            cut_from, cut_to, caret = start, end, start
+        if cut_from == cut_to:
+            self.ctx.play("wrap")
+            self.ctx.say(T("msg_blank_line"))
+            return
+        self._replace_range(cut_from, cut_to, "", caret)
+        line = self._line_text(self._caret())
+        self.ctx.say(T("msg_line_deleted", line if line else T("msg_blank_line")))
+
+    def move_line(self, step):
+        """Alt+Up and Alt+Down: move the line the caret is on up or down by one line."""
+        if self.reading:
+            self.ctx.say(T("msg_reading_blocked"))
+            return
+        value = self._value()
+        caret = self._caret()
+        start, end = textutil.line_bounds(value, caret)
+        column = caret - start
+        line = value[start:end]
+        if step < 0:
+            if start == 0:
+                self.ctx.play("wrap")
+                self.ctx.say(T("msg_first_line"))
+                return
+            p_start, _p_end = textutil.line_bounds(value, start - 1)
+            above = value[p_start:start - 1]
+            self._replace_range(p_start, end, line + "\n" + above, p_start + column)
+        else:
+            if end >= len(value):
+                self.ctx.play("wrap")
+                self.ctx.say(T("msg_last_line"))
+                return
+            _n_start, n_end = textutil.line_bounds(value, end + 1)
+            below = value[end + 1:n_end]
+            self._replace_range(start, n_end, below + "\n" + line, start + len(below) + 1 + column)
+        self.ctx.say(T("msg_line_moved_up" if step < 0 else "msg_line_moved_down",
+                       line if line else T("msg_blank_line")))
 
     def copy_all(self):
         if C.copy_to_clipboard(self._value()):
