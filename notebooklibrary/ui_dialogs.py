@@ -7,6 +7,7 @@ import wx
 
 from . import i18n
 from . import search_tools as S
+from . import ctxmenu
 from . import ui_common as C
 from .config import SOUND_KEYS
 from .i18n import T
@@ -336,6 +337,8 @@ class SearchDialog(wx.Dialog):
         self.btn_clear.Bind(wx.EVT_BUTTON, self.on_clear_history)
         self.btn_open.Bind(wx.EVT_BUTTON, self.on_open)
         self.list.Bind(wx.EVT_LISTBOX_DCLICK, self.on_open)
+        ctxmenu.for_list(self.list, lambda chosen: [
+            (T("btn_open") + "\tEnter", lambda: self.on_open(None), chosen)], lambda: len(self.results))
         self.Bind(wx.EVT_WINDOW_DESTROY, self._on_destroy)
         self.Bind(wx.EVT_CLOSE, self._on_close)
         self.q.SetFocus()
@@ -503,6 +506,10 @@ class TrashDialog(wx.Dialog):
         self.btn_restore.Bind(wx.EVT_BUTTON, self.on_restore)
         self.btn_delete.Bind(wx.EVT_BUTTON, self.on_delete)
         self.btn_empty.Bind(wx.EVT_BUTTON, self.on_empty)
+        ctxmenu.for_list(self.list, lambda chosen: [
+            (T("btn_restore") + "\tEnter", lambda: self.on_restore(None), chosen),
+            (T("btn_delete_forever"), lambda: self.on_delete(None), chosen), None,
+            (T("btn_empty_trash"), lambda: self.on_empty(None), bool(self.items))], lambda: len(self.items))
         self.reload()
         self.list.SetFocus()
 
@@ -693,6 +700,7 @@ class SettingsDialog(wx.Dialog):
             self.sound_list.Check(i, bool(s["sounds_enabled"].get(key, True)))
         if SOUND_KEYS:
             self.sound_list.SetSelection(0)
+        ctxmenu.for_ticks(self.sound_list, [(T("btn_test_sound"), lambda: self.on_test_sound(None))])
         test = wx.Button(panel, label=T("btn_test_sound"))
         test.Bind(wx.EVT_BUTTON, self.on_test_sound)
         sizer.Add(test, 0, wx.LEFT | wx.BOTTOM, 10)

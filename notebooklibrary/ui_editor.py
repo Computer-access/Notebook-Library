@@ -25,6 +25,7 @@ import wx
 
 from . import search_tools as S
 from . import textutil
+from . import ctxmenu
 from . import ui_common as C
 from .i18n import T
 from .storage import LARGE_NOTE_BYTES, StorageError
@@ -119,8 +120,8 @@ class NotePanel(wx.Panel):
 
         self.text.Bind(wx.EVT_TEXT, self.on_text)
         self.text.Bind(wx.EVT_CHAR, self.on_char)
-        self.text.Bind(wx.EVT_CONTEXT_MENU, lambda e: self.show_menu())
-        self.Bind(wx.EVT_CONTEXT_MENU, lambda e: self.show_menu())
+        self.text.Bind(wx.EVT_CONTEXT_MENU, self.show_menu)
+        self.Bind(wx.EVT_CONTEXT_MENU, self.show_menu)
         self.Bind(wx.EVT_MENU, self._on_menu)
         # key events go up from the focused control to its parents: the pane sees every key
         # typed in it, before the main window's menu shortcuts
@@ -599,9 +600,11 @@ class NotePanel(wx.Panel):
         return True
 
     # ---------- the note menu (replaces the Save / Save and done / Close buttons) ----------
-    def show_menu(self):
+    def show_menu(self, event=None):
         """A popup menu with every command, grouped in categories. Press F10, the Applications
-        key or Shift+F10 in the note to open it; Escape closes the menu."""
+        key or Shift+F10 in the note, or click with the right button, to open it; Escape closes
+        the menu. It opens at the caret, or where the mouse clicked."""
+        self._menu_event = event
         self._menu_actions = {}
         menu = wx.Menu()
 
@@ -669,7 +672,7 @@ class NotePanel(wx.Panel):
         self._popup(menu)
 
     def _popup(self, menu):
-        self.PopupMenu(menu, wx.Point(24, 24))
+        self.text.PopupMenu(menu, ctxmenu.place(self.text, self._menu_event, None))
         menu.Destroy()
         wx.CallAfter(self._back_to_text)
 

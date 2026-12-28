@@ -225,6 +225,9 @@ class ChoiceDialog(wx.Dialog):
         cancel = wx.Button(self, wx.ID_CANCEL, T("cancel"))
         ok.SetDefault()
         self.list.Bind(wx.EVT_LISTBOX_DCLICK, lambda e: self.EndModal(wx.ID_OK))
+        from . import ctxmenu
+        ctxmenu.for_list(self.list, lambda chosen: [
+            (T("cx_choose") + "\tEnter", lambda: self.EndModal(wx.ID_OK), chosen)])
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(label, 0, wx.ALL, 10)
         sizer.Add(self.list, 1, wx.LEFT | wx.RIGHT | wx.EXPAND, 10)
@@ -255,6 +258,8 @@ class TextViewer(wx.Dialog):
         self.text = wx.TextCtrl(self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
         fast_rich_text(self.text)
         self.text.ChangeValue(text)
+        from . import ctxmenu
+        ctxmenu.for_text(self.text, lambda: [(T("close") + "\tEsc", lambda: self.EndModal(wx.ID_CANCEL))])
         close = wx.Button(self, wx.ID_CANCEL, T("close"))
         close.SetDefault()
         sizer = wx.BoxSizer(wx.VERTICAL)
