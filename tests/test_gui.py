@@ -359,77 +359,15 @@ class NoteWindowTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("GITHUB_ACTIONS") or os.environ.get("MENU_TESTS"),
                          "presses real keys: set MENU_TESTS=1 to run it, and touch nothing meanwhile")
     def test_menus_of_the_applications_key(self):
-        """Every menu, opened with the Applications key, Shift+F10 and a right click."""
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import menuprobe
-        from notebooklibrary import ui_common, ui_dialogs
-        wrong, copied = [], []
-        old_copy, ui_common.copy_to_clipboard = ui_common.copy_to_clipboard, copied.append
-
-        def check(condition, name):
-            print(("ok   " if condition else "FAIL ") + name, flush=True)
-            if not condition:
-                wrong.append(name)
-
-        def drive(steps):
-            for wait in steps:
-                _pump(lambda: False, wait)
-
-        three = menuprobe.threeWays
-        frame = self.frame
-        frame.Raise()
-        _pump(lambda: False, 0.8)
-        try:
-            frame.tree.UnselectAll()
-            frame.refresh_tree(("note", "Work", "Plan"))
-            rect = frame.tree.GetBoundingRect(frame.tree.GetSelection(), True)
-            at = wx.Point(rect.x + 10, rect.y + rect.height // 2)
-            drive(three(check, "note in the tree", frame.tree,
-                        ["Open", "Rename", "Move to Another Notebook", "Delete"], line=at))
-            drive(three(check, "details", frame.info, ["Copy All the Text", "Select all", "Note"]))
-            frame.refresh_tree(("nb", "Work"))
-            drive(three(check, "notebook in the tree", frame.tree, ["New Note", "Rename", "Delete"],
-                        line=wx.Point(at.x, at.y - rect.height)))
-            ed = self._open("Work", "Plan")
-            drive(three(check, "a note", ed.text, ["Save", "Close", "Edit", "Search", "Bookmarks"], own=False))
-            ed.close_note()
-
-            self.st.create_note("Work", "Old", "gone")
-            self.st.delete_note("Work", "Old")
-            trash = ui_dialogs.TrashDialog(frame, self.ctx)
-            trash.Show()
-            drive(three(check, "trash", trash.list, ["Restore", "Delete Forever", "Empty Trash", "Copy This Line"]))
-            drive(menuprobe.openMenu("apps", choose="Restore"))
-            check(not trash.items and self.st.note_exists("Work", "Old"), "Restore in the menu")
-            trash.Destroy()
-
-            search = ui_dialogs.SearchDialog(frame, self.ctx, "Work")
-            search.Show()
-            search.q.SetValue("line")
-            search.do_search()
-            _pump(lambda: search.results, 10)
-            _pump(lambda: False, 0.6)
-            drive(three(check, "search results", search.list, ["Open", "Copy This Line", "Copy All the Lines"]))
-            drive(menuprobe.openMenu("shift+f10", choose="Copy This Line"))
-            check(copied and "Plan" in copied[-1], f"Copy This Line: {copied[-1:]}")
-            search.Destroy()
-
-            settings = ui_dialogs.SettingsDialog(frame, self.ctx)
-            settings.Show()
-            settings.book.SetSelection(settings.book.GetPageCount() - 1)
-            settings.sound_list.Check(0, True)
-            drive(three(check, "sounds", settings.sound_list, ["Untick", "Test"]))
-            drive(menuprobe.openMenu("apps", choose="Untick"))
-            check(not settings.sound_list.IsChecked(0), "Untick in the menu")
-            settings.Destroy()
-
-            page = ui_common.TextViewer(frame, "Help", "one\ntwo\nthree")
-            page.Show()
-            drive(three(check, "help page", page.text, ["Copy All the Text", "Select all", "Close"]))
-            page.Destroy()
-        finally:
-            ui_common.copy_to_clipboard = old_copy
-        self.assertEqual(wrong, [])
+        """Every menu, opened with real keys and clicks, in a program of its own (its window must
+        be the one in front): tests/context_menu_check.py."""
+        import subprocess
+        here = os.path.dirname(os.path.abspath(__file__))
+        done = subprocess.run([sys.executable, "-u", os.path.join(here, "context_menu_check.py")],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              env=dict(os.environ, PYTHONIOENCODING="utf-8"), timeout=300)
+        print(done.stdout.encode("ascii", "replace").decode())
+        self.assertIn("ALL OK", done.stdout, done.stdout[-5000:] + done.stderr[-2000:])
 
 
 if __name__ == "__main__":
