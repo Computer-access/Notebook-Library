@@ -572,7 +572,7 @@ STRINGS = {
         "Control+T: open today's note\n"
         "Control+Q: quick note, added to today's note\n"
         "Control+O: open an RTF file as a new note\n"
-        "Applications key or Shift+F10 in the tree: menu of the note or notebook (Notepad, show in folder ...)\n"
+        "Applications key or Shift+F10 in the tree: menu of the note or notebook (Notepad, show in folder ...); the details, the search results, the Trash and other lists have such a menu too\n"
         "F2: rename\n"
         "Delete: delete (goes to the Trash)\n"
         "Control+M: move the note to another notebook\n"
@@ -622,7 +622,7 @@ STRINGS = {
         "Control+T: आज का नोट खोलें\n"
         "Control+Q: त्वरित नोट, आज के नोट में जुड़ता है\n"
         "Control+O: RTF फ़ाइल को नए नोट के रूप में खोलें\n"
-        "पेड़ में Applications की या Shift+F10: नोट या नोटबुक का मेनू (नोटपैड, फ़ोल्डर में दिखाएँ …)\n"
+        "पेड़ में Applications की या Shift+F10: नोट या नोटबुक का मेनू (नोटपैड, फ़ोल्डर में दिखाएँ …); विवरण, खोज के परिणाम, कचरा और अन्य सूचियों में भी ऐसा मेनू है\n"
         "F2: नाम बदलें\n"
         "Delete: हटाएँ (कचरे में जाता है)\n"
         "Control+M: नोट को दूसरी नोटबुक में ले जाएँ\n"
@@ -672,7 +672,7 @@ STRINGS = {
         "Control+T: ಇಂದಿನ ಟಿಪ್ಪಣಿ ತೆರೆಯಿರಿ\n"
         "Control+Q: ತ್ವರಿತ ಟಿಪ್ಪಣಿ, ಇಂದಿನ ಟಿಪ್ಪಣಿಗೆ ಸೇರುತ್ತದೆ\n"
         "Control+O: RTF ಕಡತವನ್ನು ಹೊಸ ಟಿಪ್ಪಣಿಯಾಗಿ ತೆರೆಯಿರಿ\n"
-        "ಮರದ ಪಟ್ಟಿಯಲ್ಲಿ ಅಪ್ಲಿಕೇಶನ್ ಕೀ ಅಥವಾ Shift+F10: ಟಿಪ್ಪಣಿ ಅಥವಾ ನೋಟ್‌ಬುಕ್‌ನ ಮೆನು (ನೋಟ್‌ಪ್ಯಾಡ್, ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ತೋರಿಸಿ …)\n"
+        "ಮರದ ಪಟ್ಟಿಯಲ್ಲಿ ಅಪ್ಲಿಕೇಶನ್ ಕೀ ಅಥವಾ Shift+F10: ಟಿಪ್ಪಣಿ ಅಥವಾ ನೋಟ್‌ಬುಕ್‌ನ ಮೆನು (ನೋಟ್‌ಪ್ಯಾಡ್, ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ತೋರಿಸಿ …); ವಿವರ, ಹುಡುಕಾಟದ ಫಲಿತಾಂಶ, ಕಸದ ಬುಟ್ಟಿ ಮತ್ತು ಇತರ ಪಟ್ಟಿಗಳಲ್ಲೂ ಇಂಥ ಮೆನು ಇದೆ\n"
         "F2: ಮರುಹೆಸರಿಸಿ\n"
         "Delete: ಅಳಿಸಿ (ಕಸದ ಬುಟ್ಟಿಗೆ ಹೋಗುತ್ತದೆ)\n"
         "Control+M: ಟಿಪ್ಪಣಿಯನ್ನು ಬೇರೆ ನೋಟ್‌ಬುಕ್‌ಗೆ ಸರಿಸಿ\n"
@@ -926,6 +926,14 @@ STRINGS = {
         "No closed note to open again.",
         "फिर खोलने के लिए कोई बंद नोट नहीं है।",
         "ಮತ್ತೆ ತೆರೆಯಲು ಯಾವ ಮುಚ್ಚಿದ ಟಿಪ್ಪಣಿಯೂ ಇಲ್ಲ."),
+    # menus of the Applications key, Shift+F10 and the right click
+    "cx_choose": ("C&hoose This One", "इसे चुनें (&H)", "ಇದನ್ನು ಆರಿಸಿ (&H)"),
+    "cx_copy_line": ("Copy This &Line", "यह पंक्ति कॉपी करें (&L)", "ಈ ಸಾಲನ್ನು ನಕಲಿಸಿ (&L)"),
+    "cx_copy_lines": ("Copy &All the Lines", "सभी पंक्तियाँ कॉपी करें (&A)", "ಎಲ್ಲ ಸಾಲುಗಳನ್ನು ನಕಲಿಸಿ (&A)"),
+    "cx_copy_text": ("Copy All the &Text", "पूरा पाठ कॉपी करें (&T)", "ಎಲ್ಲ ಪಠ್ಯವನ್ನು ನಕಲಿಸಿ (&T)"),
+    "cx_notebook": ("Note&book", "नोटबुक (&B)", "ನೋಟ್‌ಬುಕ್ (&B)"),
+    "cx_tick": ("T&ick", "चिह्न लगाएँ (&I)", "ಗುರುತು ಹಾಕಿ (&I)"),
+    "cx_untick": ("Unt&ick", "चिह्न हटाएँ (&I)", "ಗುರುತು ತೆಗೆಯಿರಿ (&I)"),
     "mn_cut": (
         "Cu&t",
         "काटें (&T)",

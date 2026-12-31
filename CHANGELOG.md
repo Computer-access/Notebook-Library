@@ -15,6 +15,14 @@
 * **Redo (Control+Y)** is in the note menu's Edit group.
 * All of these are in the note menu (F10), the shortcut list (Shift+F1) and the manuals.
 
+### Menus of the Applications key
+* **The details box, the search results, the Trash, the list of sounds, the lists to choose from
+  and the help pages have a menu** for the Applications key, Shift+F10 and right click: open,
+  restore, delete forever, copy the line, copy all the text, tick, and the menu of the selected
+  note. Before, only the tree, the note and the Find what box had one.
+* The menu of the tree opens at the selected note, not where the mouse happens to be, and the
+  menu of a note opens at the caret.
+
 ## 2.5.0
 
 ### One window

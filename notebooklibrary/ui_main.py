@@ -12,6 +12,7 @@ from datetime import datetime
 
 import wx
 
+from . import ctxmenu
 from . import ui_common as C
 from .config import APP_NAME, APP_VERSION
 from .i18n import T
@@ -147,11 +148,12 @@ class MainFrame(wx.Frame):
 
         self.tree.Bind(wx.EVT_TREE_SEL_CHANGED, self.on_sel_changed)
         self.tree.Bind(wx.EVT_TREE_ITEM_ACTIVATED, self.on_open_selected)
-        # right click, Applications key and Shift+F10 on a note or notebook
-        self.tree.Bind(wx.EVT_TREE_ITEM_MENU, self.on_item_menu)
-        self.Bind(wx.EVT_MENU, self._on_popup_pick)
+        # right click, Applications key and Shift+F10 on a note or notebook, and in its details
+        ctxmenu.bind(self.tree, self._item_menu, run=wx.CallAfter)
+        ctxmenu.for_text(self.info, lambda: [
+            (T("menu_note" if self._key()[0] == "note" else "cx_notebook"), self._item_menu())]
+            if self._key() else [])
         self.Bind(wx.EVT_ACTIVATE, self.on_activate)
-        self._popup_actions = {}
         self.btn_today.Bind(wx.EVT_BUTTON, self.on_today)
         self.btn_quick.Bind(wx.EVT_BUTTON, self.on_quick_note)
         self.btn_exit.Bind(wx.EVT_BUTTON, lambda e: self.Close())
@@ -575,56 +577,36 @@ class MainFrame(wx.Frame):
             self.open_note(key[1], key[2])
 
     # ================= right-click menu of the tree =================
-    def on_item_menu(self, event):
-        """A menu for the note or notebook under the cursor. A right click selects the item
-        first, so the menu always belongs to what the screen reader just read."""
-        item = event.GetItem()
-        if item and item.IsOk() and item != self.tree.GetSelection():
-            self.tree.SelectItem(item)
+    def _item_menu(self):
+        """The menu of the selected note or notebook. A right click selects the item under the
+        mouse first, so the menu always belongs to what the screen reader just read."""
+        def entry(label_key, fn, shortcut=""):
+            return (T(label_key) + ("\t" + shortcut if shortcut else ""), fn)
+
         key = self._key()
-        self._popup_actions = {}
-        menu = wx.Menu()
-
-        def add(label_key, fn, shortcut=""):
-            item_id = wx.NewIdRef()
-            menu.Append(item_id, T(label_key) + ("\t" + shortcut if shortcut else ""))
-            self._popup_actions[int(item_id)] = fn
-
         if not key:
-            add("menu_new_notebook", self.on_new_notebook, "Ctrl+Shift+N")
-        elif key[0] == "note":
-            add("menu_open", self.on_open_selected, "Enter")
-            add("cm_notepad", lambda: self._open_external("notepad"))
+            return [entry("menu_new_notebook", self.on_new_notebook, "Ctrl+Shift+N")]
+        if key[0] == "note":
+            menu = [entry("menu_open", self.on_open_selected, "Enter"),
+                    entry("cm_notepad", lambda: self._open_external("notepad"))]
             if os.path.isfile(_wordpad_path()):
-                add("cm_wordpad", lambda: self._open_external("wordpad"))
-            add("cm_default", lambda: self._open_external("default"))
-            add("cm_open_with", lambda: self._open_external("choose"))
-            menu.AppendSeparator()
-            add("cm_show_folder", self._show_in_folder)
-            add("cm_copy_path", self._copy_path)
-            menu.AppendSeparator()
-            add("menu_rename", self.on_rename, "F2")
-            add("menu_move", self.on_move, "Ctrl+M")
-            add("menu_export_note", self.on_export_note)
-            add("menu_delete", self.on_delete, "Delete")
-        else:
-            add("menu_new_note", self.on_new_note, "Ctrl+N")
-            add("cm_open_nb_folder", self._show_in_folder)
-            add("cm_copy_path", self._copy_path)
-            menu.AppendSeparator()
-            add("menu_rename", self.on_rename, "F2")
-            add("menu_export_notebook", self.on_export_notebook)
-            add("menu_delete", self.on_delete, "Delete")
-        self.PopupMenu(menu)
-        menu.Destroy()
-
-    def _on_popup_pick(self, event):
-        fn = self._popup_actions.get(event.GetId())
-        if fn is None:
-            event.Skip()                       # a menu-bar command
-            return
-        self._popup_actions = {}
-        wx.CallAfter(fn)                       # after the menu has fully closed
+                menu.append(entry("cm_wordpad", lambda: self._open_external("wordpad")))
+            return menu + [
+                entry("cm_default", lambda: self._open_external("default")),
+                entry("cm_open_with", lambda: self._open_external("choose")), None,
+                entry("cm_show_folder", self._show_in_folder),
+                entry("cm_copy_path", self._copy_path), None,
+                entry("menu_rename", self.on_rename, "F2"),
+                entry("menu_move", self.on_move, "Ctrl+M"),
+                entry("menu_export_note", self.on_export_note),
+                entry("menu_delete", self.on_delete, "Delete")]
+        return [entry("menu_new_note", self.on_new_note, "Ctrl+N"),
+                entry("menu_new_notebook", self.on_new_notebook, "Ctrl+Shift+N"),
+                entry("cm_open_nb_folder", self._show_in_folder),
+                entry("cm_copy_path", self._copy_path), None,
+                entry("menu_rename", self.on_rename, "F2"),
+                entry("menu_export_notebook", self.on_export_notebook),
+                entry("menu_delete", self.on_delete, "Delete")]
 
     def _selected_path(self):
         """(key, path) of the selected note or notebook, or (None, None) after an error."""
